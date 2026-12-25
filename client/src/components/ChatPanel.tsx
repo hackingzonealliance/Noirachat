@@ -23,6 +23,12 @@ export function ChatPanel({
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
 
+  // Disconnect/End par aadha likha message bhi saaf — purani chat ka
+  // kuch bhi naye match wali screen par na bache.
+  useEffect(() => {
+    if (disabled) setDraft("");
+  }, [disabled]);
+
   // Follow the conversation, but only when already at the bottom — yanking the
   // view down while someone is reading back is worse than a missed message.
   useEffect(() => {

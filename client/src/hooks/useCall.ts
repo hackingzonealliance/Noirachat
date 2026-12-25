@@ -525,6 +525,10 @@ export function useCall() {
 
     const onPartnerLeft = ({ reason }: { reason: string }) => {
       teardownPeer();
+      // Chat khatam = purani chat screen se gayab. Messages/typing saaf,
+      // taaki naya match dhoondhne wala saaf haal dikhe (Text + Video dono).
+      setMessages([]);
+      setPartnerTyping(false);
       setPhase("ended");
       setPartner(null);
       roomRef.current = null;
@@ -544,6 +548,8 @@ export function useCall() {
 
     const onChatEnded = () => {
       teardownPeer();
+      setMessages([]);
+      setPartnerTyping(false);
       setPhase(leavingRef.current ? "idle" : "ended");
       setPartner(null);
       roomRef.current = null;
@@ -551,6 +557,12 @@ export function useCall() {
     };
 
     const onSessionReplaced = () => {
+      teardownPeer();
+      setMessages([]);
+      setPartnerTyping(false);
+      setPartner(null);
+      roomRef.current = null;
+      setRoomId(null);
       setError("You signed in somewhere else.");
       setPhase("ended");
     };
@@ -626,6 +638,9 @@ export function useCall() {
        * so is hidden behind it.
        */
       setRestrictedFilters([]);
+      setMessages([]);
+      setPartnerTyping(false);
+      setPartner(null);
       lastFiltersRef.current = filters;
       failedRunRef.current = 0; // a deliberate start is a fresh run
       getSocket().emit("join-queue", { ...filters, mode: requestedMode });
@@ -689,6 +704,8 @@ export function useCall() {
     roomRef.current = null;
     setRoomId(null);
     setPartner(null);
+    setMessages([]);
+    setPartnerTyping(false);
     setPhase("idle");
   }, [teardownPeer]);
 
