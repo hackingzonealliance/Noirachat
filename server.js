@@ -72,7 +72,7 @@ function tryMatch(entry) {
 }
 function peerInfo(entry) {
   const c = clients.get(entry.clientId) || {};
-  return { id: entry.clientId, name: c.name || 'Stranger', language: entry.prefs.language, mood: entry.prefs.mood, interests: entry.prefs.interests || [] };
+  return { id: entry.clientId, name: c.name || 'Stranger', gender: c.gender || entry.prefs.gender || '', language: entry.prefs.language, mood: entry.prefs.mood, interests: entry.prefs.interests || [] };
 }
 function removeFromQueue(id) {
   const i = queue.findIndex(q => q.clientId === id);
@@ -174,7 +174,7 @@ const server = http.createServer(async (req, res) => {
     if (id && banned.has(id) && !p.startsWith('/api/admin')) return json(res, 403, { error: 'banned' });
 
     if (p === '/api/presence') {
-      const c = clients.get(id) || {}; c.name = String(body.name || 'Stranger').slice(0, 24);
+      const c = clients.get(id) || {}; c.name = String(body.name || 'Stranger').slice(0, 24); c.gender = ['male','female','other'].includes(body.gender) ? body.gender : (c.gender || '');
       clients.set(id, c); return json(res, 200, { ok: true, online: clients.size });
     }
     if (p === '/api/queue/join') {

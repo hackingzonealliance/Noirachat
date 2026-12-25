@@ -41,14 +41,15 @@ function makeUser(name) {
 (async () => {
   const a = makeUser('Aarav'), b = makeUser('Meera');
   await sleep(400);
-  await a.post('/api/presence', { name: 'Aarav' });
-  await b.post('/api/presence', { name: 'Meera' });
-  const prefs = { mode: 'text', language: 'hinglish', mood: 'happy', interests: ['Anime', 'Music'] };
+  await a.post('/api/presence', { name: 'Aarav', gender: 'male' });
+  await b.post('/api/presence', { name: 'Meera', gender: 'female' });
+  const prefs = { mode: 'text', language: 'hinglish', mood: 'happy', interests: ['Anime', 'Music'], gender: 'male' };
   console.log('1) Dono queue me gaye…');
   await a.post('/api/queue/join', { prefs });
   await b.post('/api/queue/join', { prefs });
   const [ma, mb] = await Promise.all([a.waitFor('matched'), b.waitFor('matched')]);
-  console.log(`2) MATCH ho gaya ✔  A ko peer=${ma.peer.name}, B ko peer=${mb.peer.name}, common=${ma.shared.join(',')}`);
+  console.log(`2) MATCH ho gaya ✔  A ko peer=${ma.peer.name}/${ma.peer.gender}, B ko peer=${mb.peer.name}/${mb.peer.gender}, common=${ma.shared.join(',')}`);
+  if (ma.peer.gender !== 'female' || mb.peer.gender !== 'male') throw new Error('peer gender match info galat hai');
 
   await a.post('/api/chat/send', { text: 'Hii Meera, anime pasand hai?' });
   const msgB = await b.waitFor('message');

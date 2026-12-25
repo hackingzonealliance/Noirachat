@@ -14,7 +14,7 @@ node screenshot.js      # ui-check/ me screenshots (server chalu rakho)
 
 ## Kya-kya hai
 
-- **Age gate:** bas ek sawaal — 18+ ho ya nahi (Yes/No button). No par andar nahi. DOB nahi maanga jaata.
+- **Flow:** Age gate (18+ Yes/No, DOB nahi) → username (khud likho ya dice se random) + gender → Continue dabate hi seedha main chatting page, match search shuru. Lambi landing nahi hai. Rooms/Watch/Premium/Profile nav se milte hain.
 - **Matchmaking:** mode (text/voice/video) + language + mood + interests; queue wala asal logic.
 - **Chat:** real-time (SSE), typing indicator, sawaal button, dost add, report/block ek tap, Next.
 - **Voice/Video:** WebRTC asal code — dono ki haa ke baad hi khulta hai, mute/camera band,
@@ -64,5 +64,5 @@ Nayi Web Service banana ho to (BuildxClone/Bot Crush wali service ko haath mat l
 1. CCPayment account + keys (upar wale env).
 2. Apna domain jodo, `SITE_URL` update karo.
 3. `ADMIN_KEY` set karke reports dekhna shuru karo.
-4. Asli age-verification service (abhi DOB self-confirm hai) — 18+ site ke liye zaroori.
+4. Asli age-verification service (abhi sirf 18+ Yes/No self-confirm hai) — 18+ site ke liye zaroori.
 5. Terms/Privacy page aur kanooni salah — khaas karke India ke rules par.

@@ -30,7 +30,7 @@ const avatarIcon = a => icon(AVATARS.includes(a) ? a : 'moon');
 const state = {
   mode: 'text', mood: 'any', interests: new Set(store.get('interests', [])),
   peer: null, initiator: false, searching: false, searchStart: 0, searchTimerInt: null,
-  room: null, premium: store.get('premium', false), friends: store.get('friends', []),
+  gender: store.get('gender', ''), room: null, premium: store.get('premium', false), friends: store.get('friends', []),
   pc: null, localStream: null, callKind: null, pendingCall: null, yt: null, ytReady: false, applyingSync: false,
 };
 
@@ -54,26 +54,53 @@ function beep() {
 
 // ---------- Age gate ----------
 function ageOk() { return store.get('ageVerified', false) === true; }
+function setupOk() { return store.get('setupDone', false) === true && !!store.get('nick','') && !!store.get('gender',''); }
 function showAgeGate() { $('#ageGate').classList.remove('hidden'); }
+const NAME_A=['Silent','Midnight','Cosmic','Velvet','Golden','Electric','Mystic','Happy','Brave','Lucky','Royal','Dreamy','Neon','Clever','Wild','Gentle'];
+const NAME_B=['Moon','Tiger','Falcon','River','Star','Wolf','Lotus','Comet','Phoenix','Ocean','Rider','Echo','Flame','Cloud','Knight','Voyager'];
+function randomUsername(){ return NAME_A[Math.floor(Math.random()*NAME_A.length)]+NAME_B[Math.floor(Math.random()*NAME_B.length)]+Math.floor(10+Math.random()*90); }
+let setupGender = store.get('gender','');
+function paintGender(rowId, val){ $$(rowId+' button').forEach(b=>b.classList.toggle('active', b.dataset.gender===val)); }
+function showSetup(){
+  $('#setupName').value = store.get('nick','') && store.get('nick','')!=='Stranger' ? store.get('nick','') : randomUsername();
+  setupGender = store.get('gender',''); paintGender('#genderRow', setupGender);
+  $('#setupGate').classList.remove('hidden');
+  setTimeout(()=>$('#setupName').focus(),60);
+}
+$('#randomNameBtn').onclick = () => { $('#setupName').value = randomUsername(); $('#setupName').focus(); };
+$('#genderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; setupGender=b.dataset.gender; paintGender('#genderRow',setupGender); };
+$('#continueBtn').onclick = () => {
+  const name = $('#setupName').value.trim().replace(/\s+/g,' ');
+  if (name.length < 3) return toast('Pick a username with at least 3 characters');
+  if (!setupGender) return toast('Please select your gender');
+  store.set('nick', name); store.set('gender', setupGender); store.set('setupDone', true);
+  state.gender = setupGender;
+  $('#nickInput').value = name; paintGender('#profileGenderRow', setupGender);
+  $('#setupGate').classList.add('hidden');
+  presence(); go('home'); toast('Welcome, '+name);
+  startSearch();
+};
+$('#setupName').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#continueBtn').click(); });
 $('#ageEnter').onclick = () => {
   store.set('ageVerified', true);
   $('#ageGate').classList.add('hidden');
-  toast('Welcome to NoirChat');
+  if (setupOk()) { go('home'); toast('Welcome back to NoirChat'); }
+  else showSetup();
 };
 $('#ageExit').onclick = () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px;font-weight:800">Sorry, this site is only for people who are 18+. You cannot enter.</p>'; };
 $('#resetAge').onclick = () => { store.set('ageVerified', false); showAgeGate(); };
+$('#editSetup').onclick = () => showSetup();
 
 // ---------- Theme: cool white, fixed ----------
 document.documentElement.dataset.theme = 'light';
 
 // ---------- Router ----------
-const VIEWS = ['home','searching','chat','rooms','watch','premium','profile','admin'];
+const VIEWS = ['home','rooms','watch','premium','profile','admin'];
 function go(view) { location.hash = '#/' + view; }
 function route() {
   let view = (location.hash.replace('#/', '') || 'home').split('?')[0];
+  if (view === 'chat' || view === 'searching') view = 'home';
   if (!VIEWS.includes(view)) view = 'home';
-  if (view === 'chat' && !state.peer) view = 'home';
-  if (view === 'searching' && !state.searching) view = 'home';
   VIEWS.forEach(v => $('#view-' + v).classList.toggle('hidden', v !== view));
   $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === view));
   window.scrollTo({ top: 0 });
@@ -84,6 +111,8 @@ window.addEventListener('hashchange', route);
 const nick = () => store.get('nick', 'Stranger');
 $('#nickInput').value = nick();
 $('#nickInput').onchange = e => { store.set('nick', e.target.value.trim() || 'Stranger'); presence(); toast('Name saved'); };
+paintGender('#profileGenderRow', state.gender);
+$('#profileGenderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; state.gender=b.dataset.gender; store.set('gender',state.gender); paintGender('#profileGenderRow',state.gender); presence(); toast('Gender saved'); };
 $('#avatarChips').innerHTML = AVATARS.map(a => `<button data-av="${a}" class="${store.get('avatar','moon')===a?'active':''}" title="${a}">${icon(a)}</button>`).join('');
 $('#myAvatar').innerHTML = avatarIcon(store.get('avatar', 'moon'));
 $('#avatarChips').onclick = e => {
@@ -127,7 +156,7 @@ $$('.lock-chip').forEach(c => c.onclick = () => {
   toast(c.dataset.lock + ' is a Premium feature'); go('premium');
 });
 function prefs() {
-  return { mode: state.mode, language: $('#langSelect').value, mood: state.mood, interests: [...state.interests] };
+  return { mode: state.mode, language: $('#langSelect').value, mood: state.mood, interests: [...state.interests], gender: state.gender };
 }
 
 // ---------- SSE ----------
@@ -136,7 +165,7 @@ function connect() {
   es = new EventSource('/api/events?id=' + encodeURIComponent(clientId));
   es.addEventListener('online', e => {
     const n = JSON.parse(e.data).count;
-    $('#onlineCount').textContent = n; $('#statOnline').textContent = n;
+    $('#onlineCount').textContent = n; const so=$('#statOnline'); if(so) so.textContent=n;
   });
   es.addEventListener('hello', e => renderRooms(JSON.parse(e.data).rooms));
   es.addEventListener('matched', e => onMatched(JSON.parse(e.data)));
@@ -153,42 +182,62 @@ function connect() {
   es.addEventListener('banned', () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px;font-weight:800">You have been banned for breaking the rules.</p>'; });
   es.onerror = () => { /* EventSource reconnects on its own */ };
 }
-function presence() { api('/api/presence', { name: nick() }).catch(() => {}); }
+function presence() { api('/api/presence', { name: nick(), gender: state.gender }).catch(() => {}); }
 
 // ---------- Matchmaking ----------
+function setChatIdle(title='Ready to chat', meta=null){
+  $('#peerName').textContent = title;
+  $('#peerMeta').textContent = meta || ((nick()!=='Stranger'?nick():'You') + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '') + ' · pick your match and say hello');
+  $('#peerAvatar').innerHTML = icon('moon');
+  $('#searchingInline').classList.add('hidden');
+  const ec=$('#emptyChat'); if(ec) ec.classList.remove('hidden');
+  $('#chatInput').disabled = true; $('#chatInput').placeholder='Find a match to start chatting…';
+  $('#nextBtn').innerHTML = 'Start ' + icon('arrow');
+}
 async function startSearch() {
   if (!ageOk()) return showAgeGate();
+  if (!setupOk()) return showSetup();
   endCall(false);
-  state.searching = true; state.searchStart = Date.now();
+  state.peer = null; state.searching = true; state.searchStart = Date.now();
   const p = prefs();
+  go('home');
+  $('#peerName').textContent = 'Searching…';
+  $('#peerMeta').textContent = nick() + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '');
+  $('#peerAvatar').innerHTML = icon('search');
+  const ec=$('#emptyChat'); if(ec) ec.classList.add('hidden');
+  $('#searchingInline').classList.remove('hidden');
+  $('#messages').querySelectorAll('.msg').forEach(m=>m.remove());
+  $('#chatInput').disabled = true; $('#chatInput').placeholder='Searching for your match…';
+  $('#nextBtn').innerHTML = 'Cancel';
   $('#searchPrefs').textContent = `${p.mode === 'text' ? 'Text' : p.mode === 'voice' ? 'Voice' : 'Video'} · ${p.language} · mood: ${p.mood}` +
     (p.interests.length ? ' · ' + p.interests.join(', ') : '');
-  go('searching');
   clearInterval(state.searchTimerInt);
   state.searchTimerInt = setInterval(() => $('#searchTimer').textContent = Math.floor((Date.now() - state.searchStart) / 1000) + 's', 500);
   try {
     const r = await api('/api/queue/join', { prefs: p });
     $('#waitCount').textContent = Math.max(0, r.waiting - 1);
-  } catch (e) { toast(e.message); state.searching = false; go('home'); }
+  } catch (e) { toast(e.message); state.searching = false; clearInterval(state.searchTimerInt); setChatIdle(); }
 }
-$('#startBtn').onclick = startSearch;
-$('#findBtn').onclick = startSearch;
-$('#navStart').onclick = startSearch;
-$('#cancelSearch').onclick = async () => {
+async function cancelSearch(){
   state.searching = false; clearInterval(state.searchTimerInt);
-  await api('/api/queue/leave').catch(() => {}); go('home');
-};
+  await api('/api/queue/leave').catch(() => {}); setChatIdle();
+}
+$('#navStart').onclick = startSearch;
 function onMatched({ peer, shared, initiator }) {
   state.searching = false; clearInterval(state.searchTimerInt);
   state.peer = peer; state.initiator = initiator;
   $('#peerName').textContent = peer.name || 'Stranger';
   $('#peerAvatar').textContent = (peer.name || 'S').slice(0, 1).toUpperCase();
-  $('#peerMeta').textContent = [peer.language ? peer.language[0].toUpperCase() + peer.language.slice(1) : null, peer.mood !== 'any' ? peer.mood : null].filter(Boolean).join(' · ') +
+  $('#peerMeta').textContent = [peer.gender ? peer.gender[0].toUpperCase()+peer.gender.slice(1) : null, peer.language ? peer.language[0].toUpperCase() + peer.language.slice(1) : null, peer.mood !== 'any' ? peer.mood : null].filter(Boolean).join(' · ') +
     (shared && shared.length ? ' · common: ' + shared.join(', ') : '');
-  $('#messages').innerHTML = '';
+  $('#searchingInline').classList.add('hidden');
+  const ec2=$('#emptyChat'); if(ec2) ec2.classList.add('hidden');
+  $('#messages').querySelectorAll('.msg').forEach(m=>m.remove());
+  $('#chatInput').disabled = false; $('#chatInput').placeholder='Type a message…';
+  $('#nextBtn').innerHTML = 'Next ' + icon('skip');
   addMsg('You are matched! Say hello. Video opens only after both sides say yes.', 'sys');
   if (shared && shared.length) addMsg('You both like: ' + shared.join(', ') + ' — start from there!', 'sys');
-  go('chat'); beep();
+  go('home'); beep(); setTimeout(()=>$('#chatInput').focus(),80);
   if (state.mode === 'video') setTimeout(() => requestCall('video'), 600);
   if (state.mode === 'voice') setTimeout(() => requestCall('voice'), 600);
 }
@@ -196,8 +245,13 @@ function onPeerLeft() {
   if (!state.peer) return;
   addMsg('The stranger left. Tap Next to find a new match.', 'sys');
   state.peer = null; endCall(false);
+  $('#chatInput').disabled = true; $('#chatInput').placeholder='Find a match to start chatting…';
+  $('#nextBtn').innerHTML = 'Next ' + icon('skip');
 }
-$('#nextBtn').onclick = async () => { await api('/api/queue/leave').catch(() => {}); state.peer = null; startSearch(); };
+$('#nextBtn').onclick = async () => {
+  if (state.searching) return cancelSearch();
+  await api('/api/queue/leave').catch(() => {}); state.peer = null; startSearch();
+};
 
 // ---------- Chat ----------
 function addMsg(text, cls) {
@@ -497,6 +551,8 @@ $('#adminLoad').onclick = async () => {
 };
 
 // ---------- Boot ----------
-if (!ageOk()) showAgeGate();
 connect(); presence(); route(); refreshRooms();
+if (!ageOk()) showAgeGate();
+else if (!setupOk()) showSetup();
+else setChatIdle();
 setInterval(presence, 60000);

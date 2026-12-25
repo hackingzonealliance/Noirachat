@@ -16,8 +16,8 @@ async function main() {
     try { const r = await fetch('http://127.0.0.1:9333/json/version'); if (r.ok) break; } catch {}
     await sleep(500);
   }
-  async function newTab(url) {
-    const t = await fetch('http://127.0.0.1:9333/json/new?' + encodeURIComponent(url), { method: 'PUT' }).then(r => r.json());
+  async function newTab(url, port = 9333) {
+    const t = await fetch(`http://127.0.0.1:${port}/json/new?` + encodeURIComponent(url), { method: 'PUT' }).then(r => r.json());
     const ws = new WebSocket(t.webSocketDebuggerUrl);
     await new Promise(r => ws.onopen = r);
     let id = 0; const pending = new Map();
@@ -38,50 +38,55 @@ async function main() {
 
   const a = await newTab(BASE + '/');
   await sleep(1200);
-  await a.shot('white-age-gate-390.png', 390, 844, true);
-  await a.ev(`localStorage.setItem('nc_ageVerified','true');localStorage.setItem('nc_nick','"Cybrion"');location.reload()`);
-  await sleep(1400);
-  await a.shot('white-home-390.png', 390, 844, true);
-  await a.shot('white-home-1280.png', 1280, 900, false);
-  await a.goto('#/rooms'); await a.shot('white-rooms-390.png', 390, 844, true);
-  await a.goto('#/premium'); await a.shot('white-premium-390.png', 390, 844, true);
-  await a.shot('white-premium-1280.png', 1280, 900, false);
-  await a.goto('#/watch'); await a.shot('white-watch-390.png', 390, 844, true);
-  await a.goto('#/profile'); await a.shot('white-profile-390.png', 390, 844, true);
-  await a.goto('#/admin'); await a.shot('white-admin-390.png', 390, 844, true);
-
-
-  // Dusra tab = dusra user, asal match + chat screenshot
-  // (ek hi browser me localStorage shared hai, isliye dono ki id alag-alag set karke reload)
-  const aId = await a.ev(`localStorage.getItem('nc_id')`);
-  const b = await newTab(BASE + '/');
-  await sleep(1000);
-  await b.ev(`localStorage.setItem('nc_ageVerified','true');localStorage.setItem('nc_nick','"Meera"');localStorage.setItem('nc_id','"tab-meera-1"');location.reload()`);
-  await sleep(1300);
-  await a.ev(`localStorage.setItem('nc_id', ${JSON.stringify(aId)});localStorage.setItem('nc_nick','"Cybrion"');location.reload()`);
-  await sleep(1400);
-  await a.goto('#/home');
-  await a.ev(`document.querySelector('#findBtn').click()`);
+  await a.shot('compact-age-gate-390.png', 390, 844, true);
+  await a.ev(`document.querySelector('#ageEnter').click()`);
   await sleep(600);
-  await a.shot('white-searching-390.png', 390, 844, true);
-  await b.call('Page.bringToFront');
-  console.log('B hash/online:', await b.ev(`location.hash + ' online=' + document.querySelector('#onlineCount').textContent + ' gate=' + !document.querySelector('#ageGate').classList.contains('hidden')`));
-  await b.ev(`document.querySelector('#findBtn').click()`);
+  console.log('setup visible:', await a.ev(`!document.querySelector('#setupGate').classList.contains('hidden') + ' name=' + document.querySelector('#setupName').value`));
+  await a.shot('compact-setup-390.png', 390, 844, true);
+  await a.shot('compact-setup-1280.png', 1280, 900, false);
+  await a.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await a.ev(`document.querySelector('#randomNameBtn').click()`);
+  await sleep(300);
+  console.log('random name:', await a.ev(`document.querySelector('#setupName').value`));
+  await a.ev(`document.querySelector('#setupName').value='Cybrion';document.querySelector('#genderRow [data-gender="male"]').click();document.querySelector('#continueBtn').click()`);
+  await sleep(900);
+  console.log('A after continue hash:', await a.ev(`location.hash`), 'head:', await a.ev(`document.querySelector('#peerName').textContent`));
+  await a.shot('compact-searching-390.png', 390, 844, true);
+
+  const aId = await a.ev(`localStorage.getItem('nc_id')`);
+  // Dusra user = dusra Chrome (alag profile), warna shared localStorage/SSE takrata hai
+  const chrome2 = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=9334',
+    '--remote-debugging-address=127.0.0.1', '--user-data-dir=/tmp/noir-chrome2-' + Date.now(),
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', 'about:blank'], { stdio: 'ignore' });
+  for (let i = 0; i < 30; i++) { try { const r = await fetch('http://127.0.0.1:9334/json/version'); if (r.ok) break; } catch {} await sleep(500); }
+  const b = await newTab(BASE + '/', 9334);
+  await sleep(1500);
+  console.log('B id/gate:', await b.ev(`localStorage.getItem('nc_id') + ' gate=' + !document.querySelector('#ageGate').classList.contains('hidden') + ' online=' + document.querySelector('#onlineCount').textContent`));
+  await b.ev(`document.querySelector('#ageEnter').click()`);
+  await sleep(500);
+  await b.ev(`document.querySelector('#setupName').value='Meera';document.querySelector('#genderRow [data-gender="female"]').click();document.querySelector('#continueBtn').click()`);
+  await sleep(1200);
+  console.log('B after continue:', await b.ev(`document.querySelector('#peerName').textContent + ' setupHidden=' + document.querySelector('#setupGate').classList.contains('hidden') + ' toast=' + document.querySelector('#toast').textContent + ' nick=' + localStorage.getItem('nc_nick') + ' gender=' + localStorage.getItem('nc_gender')`));
   await a.call('Page.bringToFront');
-  await sleep(2500);
-  console.log('A hash:', await a.ev(`location.hash`), 'B hash:', await b.ev(`location.hash`));
-  await a.call('Page.bringToFront');
+  await sleep(2800);
+  console.log('A hash:', await a.ev(`location.hash`), 'B hash:', await b.ev(`location.hash`),
+    'A peer:', await a.ev(`document.querySelector('#peerName').textContent + ' | ' + document.querySelector('#peerMeta').textContent`));
   await b.ev(`document.querySelector('#chatInput').value='Hi! Do you like anime?';document.querySelector('#sendBtn').click()`);
   await sleep(500);
   await a.ev(`document.querySelector('#chatInput').value='Yes! I read manhwa too.';document.querySelector('#sendBtn').click()`);
   await sleep(400);
   await a.ev(`document.querySelector('#questionBtn').click()`);
   await sleep(600);
-  await a.shot('white-chat-390.png', 390, 844, true);
-  await a.shot('white-chat-1280.png', 1280, 900, false);
+  await a.shot('compact-chat-390.png', 390, 844, true);
+  await a.shot('compact-chat-1280.png', 1280, 900, false);
+  await a.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await a.goto('#/rooms'); await a.shot('compact-rooms-390.png', 390, 844, true);
+  await a.goto('#/premium'); await a.shot('compact-premium-390.png', 390, 844, true);
+  await a.goto('#/profile'); await a.shot('compact-profile-390.png', 390, 844, true);
+  await a.goto('#/home');
   const peer = await a.ev(`document.querySelector('#peerName').textContent`);
   console.log('chat peer:', peer);
-  chrome.kill();
+  chrome.kill(); chrome2.kill();
   console.log('DONE — screenshots', OUT);
 }
 main().catch(e => { console.error(e); process.exit(1); });
