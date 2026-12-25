@@ -148,7 +148,7 @@ async function ccpaymentCheckout(planKey, clientId) {
   return { orderId, url };
 }
 
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');

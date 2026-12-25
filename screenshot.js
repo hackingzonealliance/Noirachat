@@ -38,12 +38,12 @@ async function main() {
 
   const a = await newTab(BASE + '/');
   await sleep(1200);
-  await a.shot('slim-age-gate-390.png', 390, 844, true);
+  await a.shot('char3d-age-gate-390.png', 390, 844, true);
   await a.ev(`document.querySelector('#ageEnter').click()`);
   await sleep(600);
   console.log('setup visible:', await a.ev(`!document.querySelector('#setupGate').classList.contains('hidden') + ' name=' + document.querySelector('#setupName').value`));
-  await a.shot('slim-setup-390.png', 390, 844, true);
-  await a.shot('slim-setup-1280.png', 1280, 900, false);
+  await a.shot('char3d-setup-390.png', 390, 844, true);
+  await a.shot('char3d-setup-1280.png', 1280, 900, false);
   await a.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await a.ev(`document.querySelector('#randomNameBtn').click()`);
   await sleep(300);
@@ -51,7 +51,7 @@ async function main() {
   await a.ev(`document.querySelector('#setupName').value='Cybrion';document.querySelector('#genderRow [data-gender="male"]').click();document.querySelector('#continueBtn').click()`);
   await sleep(900);
   console.log('A after continue hash:', await a.ev(`location.hash`), 'head:', await a.ev(`document.querySelector('#peerName').textContent`));
-  await a.shot('slim-searching-390.png', 390, 844, true);
+  await a.shot('char3d-searching-390.png', 390, 844, true);
 
   const aId = await a.ev(`localStorage.getItem('nc_id')`);
   // Dusra user = dusra Chrome (alag profile), warna shared localStorage/SSE takrata hai
@@ -77,10 +77,10 @@ async function main() {
   await sleep(400);
   await a.ev(`document.querySelector('#questionBtn').click()`);
   await sleep(600);
-  await a.shot('slim-chat-390.png', 390, 844, true);
-  await a.shot('slim-chat-1280.png', 1280, 900, false);
+  await a.shot('char3d-chat-390.png', 390, 844, true);
+  await a.shot('char3d-chat-1280.png', 1280, 900, false);
   await a.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await a.goto('#/rooms'); await a.shot('slim-rooms-390.png', 390, 844, true);
+  await a.goto('#/rooms'); await a.shot('char3d-rooms-390.png', 390, 844, true);
   await a.ev(`document.querySelector('[data-room="anime"]').click()`);
   await sleep(700);
   await b.ev(`location.hash='#/rooms'`);
@@ -92,16 +92,16 @@ async function main() {
   await a.ev(`document.querySelector('#roomInput').value='Yes! Ending was crazy.';document.querySelector('#roomSend').click()`);
   await sleep(600);
   console.log('group head:', await a.ev(`document.querySelector('#roomTitle').textContent + ' | ' + document.querySelector('#roomOnline').textContent + ' | msgs=' + document.querySelectorAll('#roomMessages .msg').length`));
-  await a.shot('slim-group-390.png', 390, 844, true);
-  await a.shot('slim-group-1280.png', 1280, 900, false);
+  await a.shot('char3d-group-390.png', 390, 844, true);
+  await a.shot('char3d-group-1280.png', 1280, 900, false);
   await a.call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await a.ev(`document.querySelector('#leaveRoom').click()`);
   await sleep(500);
-  await a.goto('#/premium'); await a.shot('slim-premium-390.png', 390, 844, true);
-  await a.goto('#/profile'); await a.shot('slim-profile-390.png', 390, 844, true);
-  await a.goto('#/watch'); await a.shot('slim-watch-390.png', 390, 844, true);
-  await a.goto('#/premium'); await a.shot('slim-premium-1280.png', 1280, 900, false);
-  await a.goto('#/rooms'); await a.shot('slim-rooms-1280.png', 1280, 900, false);
+  await a.goto('#/premium'); await a.shot('char3d-premium-390.png', 390, 844, true);
+  await a.goto('#/profile'); await a.shot('char3d-profile-390.png', 390, 844, true);
+  await a.goto('#/watch'); await a.shot('char3d-watch-390.png', 390, 844, true);
+  await a.goto('#/premium'); await a.shot('char3d-premium-1280.png', 1280, 900, false);
+  await a.goto('#/rooms'); await a.shot('char3d-rooms-1280.png', 1280, 900, false);
   await a.goto('#/home');
   const peer = await a.ev(`document.querySelector('#peerName').textContent`);
   console.log('chat peer:', peer);
