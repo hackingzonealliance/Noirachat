@@ -509,7 +509,7 @@ body{background:#f4f8fc}
 .avatar.c-orange{background:#ff8a3d}.avatar.c-blue{background:var(--blue)}.avatar.c-purple{background:#7c5cf0}
 .avatar.c-green{background:#12b886}.avatar.c-pink{background:#f0518a}.avatar.c-yellow{background:#f5b921}
 .msg{font-size:13px}
-.characters{width:172px;height:203px;object-fit:cover;object-position:top;border-radius:22px;display:block;margin:0 auto 4px;transition:opacity .18s ease,transform .18s ease}
+.characters{width:172px;height:203px;object-fit:cover;object-position:top;border-radius:22px;display:block;margin:0 auto 4px;background:linear-gradient(180deg,#eaf4ff,#dcecff);transition:opacity .18s ease,transform .18s ease}
 .characters.swap{opacity:.25;transform:scale(.96)}
 .characters.big{width:205px;height:242px}
 

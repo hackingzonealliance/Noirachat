@@ -61,7 +61,7 @@ const NAME_B=['Moon','Tiger','Falcon','River','Star','Wolf','Lotus','Comet','Pho
 function randomUsername(){ return NAME_A[Math.floor(Math.random()*NAME_A.length)]+NAME_B[Math.floor(Math.random()*NAME_B.length)]+Math.floor(10+Math.random()*90); }
 let setupGender = store.get('gender','');
 // Character badle gender se: Male -> ladki, Female -> ladka, Other -> other neutral
-function characterFor(g){ return g==='female' ? CHARACTERS.boy : g==='other' ? CHARACTERS.other : CHARACTERS.girl; }
+function characterFor(g){ if(typeof CHARACTERS==='undefined') return ''; return g==='female' ? CHARACTERS.boy : g==='other' ? CHARACTERS.other : CHARACTERS.girl; }
 function paintCharacter(g){
   const src = characterFor(g);
   ['#setupCharacter','#emptyCharacter'].forEach(sel=>{
@@ -72,8 +72,8 @@ function paintCharacter(g){
     pre.src=src;
   });
 }
-Object.values(CHARACTERS).forEach(s=>{ const i=new Image(); i.src=s; });
-$$('.characters').forEach(img=>{ img.src=CHARACTERS.girl; });
+if(typeof CHARACTERS!=='undefined'){ Object.values(CHARACTERS).forEach(s=>{ const i=new Image(); i.src=s; });
+$$('.characters').forEach(img=>{ img.onerror=()=>{ img.onerror=null; img.src=CHARACTERS.girl; }; img.src=characterFor(store.get('gender','')); }); }
 function paintGender(rowId, val){ $$(rowId+' button').forEach(b=>b.classList.toggle('active', b.dataset.gender===val)); }
 function showSetup(){
   $('#setupName').value = store.get('nick','') && store.get('nick','')!=='Stranger' ? store.get('nick','') : randomUsername();
