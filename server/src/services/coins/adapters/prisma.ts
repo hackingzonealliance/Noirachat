@@ -13,7 +13,7 @@ import {
   PremiumState,
   WalletRepository,
 } from "../ports";
-import { OPEN_STATUSES } from "../orderState";
+import { OPEN_STATUSES, acceptsReference } from "../orderState";
 
 /**
  * The Postgres backing.
@@ -108,14 +108,26 @@ class PrismaOrderRepository implements CoinOrderRepository {
     }));
   }
 
-  async attachReference(id: string, reference: string): Promise<"ok" | "duplicate"> {
+  async attachReference(
+    id: string,
+    reference: string,
+  ): Promise<"ok" | "duplicate" | "wrong_state"> {
     try {
-      await this.db.coinOrder.update({
-        where: { id },
+      // Conditional on a state that still accepts a reference. An
+      // unconditional update let a stale submission resurrect an already
+      // approved order back to under_review, where a second approval would
+      // credit the coins twice. The WHERE clause is the guard; the row
+      // count says whether it held.
+      const changed = await this.db.coinOrder.updateMany({
+        where: {
+          id,
+          status: { in: (["awaiting_payment", "rejected"] as OrderStatus[]).filter(acceptsReference) },
+        },
         // Clearing the note matters on a resubmission: leaving the old
         // rejection reason on an order now waiting again is just confusing.
         data: { upiRef: reference, status: "under_review", note: null },
       });
+      if (changed.count === 0) return "wrong_state";
       return "ok";
     } catch (e) {
       // The unique index is what makes this safe under concurrency — checking
@@ -181,15 +193,18 @@ class PrismaWalletRepository implements WalletRepository {
   ): Promise<number | null> {
     requirePositive(amount, "debit");
 
-    // The balance check and the decrement are one statement. A second
-    // concurrent spend finds the balance already lowered and matches nothing.
-    const changed = await this.db.user.updateMany({
-      where: { id: userId, coins: { gte: amount } },
-      data: { coins: { decrement: amount } },
-    });
-    if (changed.count === 0) return null;
+    // Check, decrement and read-back are one statement, so balanceAfter in
+    // the ledger is the balance this debit actually produced — reading it
+    // back in a second query let a concurrent spend slip in between and
+    // the ledger recorded somebody else's balance. Callers run this inside
+    // transact(), so the ledger row commits or rolls back with the debit.
+    const rows = await this.db.$queryRaw<Array<{ coins: number }>>`
+      UPDATE "User" SET "coins" = "coins" - ${amount}
+      WHERE "id" = ${userId} AND "coins" >= ${amount}
+      RETURNING "coins"`;
+    if (rows.length === 0) return null;
 
-    const balance = await this.balanceOf(userId);
+    const balance = rows[0].coins;
     await this.writeLedger(userId, -amount, balance, reason, refId);
     return balance;
   }

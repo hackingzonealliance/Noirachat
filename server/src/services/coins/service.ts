@@ -113,7 +113,11 @@ export class CoinService {
    * cost more than the fifty coins.
    */
   async chargeForCall(userId: string, amount: number, roomId: string): Promise<boolean> {
-    const balance = await this.repos.wallet.debit(userId, amount, "call", roomId);
+    // Debit and ledger row commit together or not at all: a crash between
+    // them used to take the coins and leave no record of why.
+    const balance = await this.repos.transact((repos) =>
+      repos.wallet.debit(userId, amount, "call", roomId),
+    );
     return balance !== null;
   }
 
@@ -195,6 +199,14 @@ export class CoinService {
     }
 
     const outcome = await this.repos.orders.attachReference(order.id, trimmed);
+    if (outcome === "wrong_state") {
+      // Approved (or otherwise closed) between the read above and the write.
+      const fresh = await this.repos.orders.findById(order.id);
+      return err(
+        "wrong_state",
+        `This order is ${fresh ? describe(fresh.status) : "closed"}.`,
+      );
+    }
     if (outcome === "duplicate") {
       // One transfer, two claimants. This is the version that costs real money.
       return err("duplicate_reference", "That reference has already been submitted.");
@@ -355,17 +367,22 @@ export class CoinService {
     reviewerId: string,
     note: string,
   ): Promise<Result<true, ReviewError>> {
-    const moved = await this.repos.orders.claim(orderId, "under_review", "rejected", {
-      note: note.trim().slice(0, 200) || "No matching payment found.",
-      reviewedBy: reviewerId,
-      reviewedAt: this.now(),
+    // Claim and reference release are one transaction, so a rejected order
+    // never sits holding a reference nobody can reuse.
+    const moved = await this.repos.transact(async (repos) => {
+      const claimed = await repos.orders.claim(orderId, "under_review", "rejected", {
+        note: note.trim().slice(0, 200) || "No matching payment found.",
+        reviewedBy: reviewerId,
+        reviewedAt: this.now(),
+      });
+      if (!claimed) return false;
+      // Freeing the reference is what lets a genuine payer who mistyped it
+      // try again. A reference that really was used stays held by the
+      // approved order it belongs to, so this cannot release one that mattered.
+      await repos.orders.clearReference(orderId);
+      return true;
     });
     if (!moved) return err("not_awaiting_review", "That order is not awaiting review.");
-
-    // Freeing the reference is what lets a genuine payer who mistyped it try
-    // again. A reference that really was used stays held by the approved order
-    // it belongs to, so this cannot release one that mattered.
-    await this.repos.orders.clearReference(orderId);
     return ok(true);
   }
 

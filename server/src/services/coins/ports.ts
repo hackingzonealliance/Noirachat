@@ -102,7 +102,7 @@ export interface CoinOrderRepository {
    * atomic — two accounts submitting the same reference at once must not both
    * succeed, and no amount of checking first prevents that.
    */
-  attachReference(id: string, reference: string): Promise<"ok" | "duplicate">;
+  attachReference(id: string, reference: string): Promise<"ok" | "duplicate" | "wrong_state">;
 
   /**
    * Move an order between states, but only from the state given.

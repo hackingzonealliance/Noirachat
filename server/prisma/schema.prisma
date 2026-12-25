@@ -120,6 +120,7 @@ model Report {
   session  ChatSession? @relation(fields: [sessionId], references: [id])
 
   @@unique([reporterId, sessionId])
+  @@unique([reporterId, reportedId])
   @@index([reporterId])
   @@index([reportedId])
   @@index([createdAt])

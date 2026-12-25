@@ -11,7 +11,7 @@ import {
   PremiumState,
   WalletRepository,
 } from "../ports";
-import { OPEN_STATUSES } from "../orderState";
+import { OPEN_STATUSES, acceptsReference } from "../orderState";
 
 /**
  * An in-memory backing, so the rules can be tested without a database.
@@ -135,13 +135,14 @@ export class MemoryCoinStore implements CoinUnitOfWork {
           }),
 
       attachReference: async (id, reference) => {
+        const row = rows.find((r) => r.id === id);
+        // Same state guard as Postgres: an approved order can never be
+        // pulled back to under_review by a stale reference submission.
+        if (!row || !acceptsReference(row.status)) return "wrong_state";
         // The same uniqueness the database index gives, so a test cannot pass
         // here and fail in production.
         const taken = rows.some((r) => r.id !== id && r.paymentRef === reference);
         if (taken) return "duplicate";
-
-        const row = rows.find((r) => r.id === id);
-        if (!row) return "duplicate";
         row.paymentRef = reference;
         row.status = "under_review";
         row.note = null;

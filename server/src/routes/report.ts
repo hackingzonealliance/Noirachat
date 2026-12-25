@@ -3,7 +3,9 @@ import { prisma } from "../config/database";
 import { env } from "../config/env";
 import { authenticate } from "../middleware/auth";
 import { reportSchema, blockSchema } from "../utils/validation";
-import { pairing } from "../services/pairing";
+import { stores } from "../services/store";
+import { teardownPair } from "../services/socket/pairs";
+import { emitToUser } from "../services/socket/delivery";
 
 const router = Router();
 
@@ -52,44 +54,58 @@ router.post("/", authenticate, async (req: Request, res: Response) => {
       }
     }
 
+    // Report row, count and auto-ban are one transaction: a crash between
+    // them must not leave a count with no report, or a ban with no count.
+    // Unique(reporterId, reportedId) means one reporter counts once, however
+    // many times they submit — one person alone can never trigger the ban.
+    let banned = false;
     try {
-      await prisma.report.create({
-        data: { reporterId, reportedId, reason, category, sessionId: sessionId ?? null },
+      banned = await prisma.$transaction(async (tx) => {
+        await tx.report.create({
+          data: { reporterId, reportedId, reason, category, sessionId: sessionId ?? null },
+        });
+        const updated = await tx.user.update({
+          where: { id: reportedId },
+          data: { reportCount: { increment: 1 } },
+          select: { reportCount: true },
+        });
+        if (
+          env.AUTO_BAN_REPORT_THRESHOLD > 0 &&
+          updated.reportCount >= env.AUTO_BAN_REPORT_THRESHOLD
+        ) {
+          await tx.user.update({
+            where: { id: reportedId },
+            data: {
+              isBanned: true,
+              bannedUntil: new Date(Date.now() + env.AUTO_BAN_HOURS * 60 * 60_000),
+              banReason: "Automatic suspension after multiple reports",
+            },
+          });
+          return true;
+        }
+        return false;
       });
     } catch (err: unknown) {
-      // Unique(reporterId, sessionId): one report per person per conversation.
       if (typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002") {
-        res.status(409).json({ error: "You have already reported this session" });
+        res.status(409).json({ error: "You have already reported this person" });
         return;
       }
       throw err;
     }
 
-    const updated = await prisma.user.update({
-      where: { id: reportedId },
-      data: { reportCount: { increment: 1 } },
-      select: { reportCount: true },
-    });
-
-    // Automatic temporary suspension once enough distinct reports land.
-    let banned = false;
-    if (
-      env.AUTO_BAN_REPORT_THRESHOLD > 0 &&
-      updated.reportCount >= env.AUTO_BAN_REPORT_THRESHOLD
-    ) {
-      await prisma.user.update({
-        where: { id: reportedId },
-        data: {
-          isBanned: true,
-          bannedUntil: new Date(Date.now() + env.AUTO_BAN_HOURS * 60 * 60_000),
-          banReason: "Automatic suspension after multiple reports",
-        },
-      });
-      banned = true;
+    // Reporting ends the chat for real: tear the pair down in the same store
+    // the socket layer uses, and tell both sides. (This used to read a
+    // separate in-memory registry that socket pairs never entered, so the
+    // chat stayed open and chatEnded came back false.)
+    const pair = await stores().pairing.pairOf(reporterId);
+    let chatEnded = false;
+    if (pair && (pair.userAId === reportedId || pair.userBId === reportedId)) {
+      await teardownPair(pair.roomId, "reported", reporterId);
+      await emitToUser(reporterId, "chat-ended", { reason: "reported", roomId: pair.roomId });
+      await emitToUser(reportedId, "partner-left", { reason: "reported", roomId: pair.roomId });
+      chatEnded = true;
     }
-
-    const pair = pairing.pairOf(reporterId);
-    res.status(201).json({ ok: true, chatEnded: pair !== null, actionTaken: banned });
+    res.status(201).json({ ok: true, chatEnded, actionTaken: banned });
   } catch (err) {
     console.error("Report error:", err);
     res.status(500).json({ error: "Internal server error" });
