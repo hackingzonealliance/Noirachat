@@ -4,6 +4,7 @@ import api from "../lib/axios";
 import type {
   CallPhase,
   ChatMessage,
+  ChatMode,
   IceConfig,
   MatchFilters,
   MatchFound,
@@ -109,6 +110,7 @@ function cameraErrorMessage(err: unknown): string {
 }
 
 export interface CallState {
+  mode: ChatMode;
   phase: CallPhase;
   partner: PartnerProfile | null;
   roomId: string | null;
@@ -134,6 +136,8 @@ export interface CallState {
 }
 
 export function useCall() {
+  const [mode, setModeState] = useState<ChatMode>("video");
+  const modeRef = useRef<ChatMode>("video");
   const [phase, setPhase] = useState<CallPhase>("idle");
   const [partner, setPartner] = useState<PartnerProfile | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
@@ -182,11 +186,12 @@ export function useCall() {
    * next, and retrying forever would look identical to a frozen page.
    */
   const lastFiltersRef = useRef<MatchFilters | null>(null);
+  const lastModeRef = useRef<ChatMode>("video");
   const failedRunRef = useRef(0);
   const autoAdvanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // skip is defined below and the handler above closes over this instead,
   // so neither has to be moved to satisfy the other.
-  const skipRef = useRef<((filters: MatchFilters) => void) | null>(null);
+  const skipRef = useRef<((filters: MatchFilters, mode?: ChatMode) => void) | null>(null);
 
   // --- Camera ------------------------------------------------------------
 
@@ -213,7 +218,20 @@ export function useCall() {
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     setLocalStream(null);
+    setIsMuted(false);
+    setIsCameraOff(false);
   }, []);
+
+  const setMode = useCallback((next: ChatMode) => {
+    modeRef.current = next;
+    lastModeRef.current = next;
+    setModeState(next);
+    if (next === "text") {
+      stopCamera();
+      setPhase((prev) => (prev === "camera-denied" || prev === "requesting-camera" ? "idle" : prev));
+      setError(null);
+    }
+  }, [stopCamera]);
 
   // --- Peer connection ---------------------------------------------------
 
@@ -386,7 +404,7 @@ export function useCall() {
         // Long enough to read the line, short enough not to feel stuck.
         autoAdvanceTimer.current = setTimeout(() => {
           autoAdvanceTimer.current = null;
-          skipRef.current?.(filters);
+          skipRef.current?.(filters, lastModeRef.current);
         }, 2200);
       }
     };
@@ -450,9 +468,16 @@ export function useCall() {
       setPartner(data.partner);
       setMessages([]);
       setWaitedMs(data.waitedMs);
-      setPhase("connecting");
       setError(null);
       leavingRef.current = false;
+      const matchMode = data.mode ?? modeRef.current;
+      modeRef.current = matchMode;
+      setModeState(matchMode);
+      if (matchMode === "text") {
+        setPhase("live");
+        return;
+      }
+      setPhase("connecting");
       await createPeer(data.roomId, data.isInitiator);
     };
 
@@ -513,7 +538,7 @@ export function useCall() {
     };
 
     const onPartnerReconnected = () => {
-      setPhase("live");
+      if (modeRef.current === "video") setPhase("live");
       setError(null);
     };
 
@@ -580,9 +605,16 @@ export function useCall() {
   // --- Actions -----------------------------------------------------------
 
   const start = useCallback(
-    async (filters: MatchFilters) => {
-      const stream = await startCamera();
-      if (!stream) return;
+    async (filters: MatchFilters, requestedMode: ChatMode = modeRef.current) => {
+      modeRef.current = requestedMode;
+      lastModeRef.current = requestedMode;
+      setModeState(requestedMode);
+      if (requestedMode === "video") {
+        const stream = await startCamera();
+        if (!stream) return;
+      } else {
+        stopCamera();
+      }
       setError(null);
       /*
        * Cleared before every join, and set again only if the server says so.
@@ -596,9 +628,9 @@ export function useCall() {
       setRestrictedFilters([]);
       lastFiltersRef.current = filters;
       failedRunRef.current = 0; // a deliberate start is a fresh run
-      getSocket().emit("join-queue", filters);
+      getSocket().emit("join-queue", { ...filters, mode: requestedMode });
     },
-    [startCamera],
+    [startCamera, stopCamera],
   );
 
   const cancelQueue = useCallback(() => {
@@ -611,7 +643,10 @@ export function useCall() {
   }, []);
 
   const skip = useCallback(
-    (filters: MatchFilters) => {
+    (filters: MatchFilters, requestedMode: ChatMode = modeRef.current) => {
+      modeRef.current = requestedMode;
+      lastModeRef.current = requestedMode;
+      setModeState(requestedMode);
       const room = roomRef.current;
       leavingRef.current = true;
       teardownPeer();
@@ -623,7 +658,7 @@ export function useCall() {
       // Straight back into the queue: that is what "next" means here.
       setRestrictedFilters([]);
       lastFiltersRef.current = filters;
-      getSocket().emit("join-queue", filters);
+      getSocket().emit("join-queue", { ...filters, mode: requestedMode });
     },
     [teardownPeer],
   );
@@ -704,6 +739,7 @@ export function useCall() {
 
   return {
     state: {
+      mode,
       phase,
       partner,
       roomId,
@@ -723,6 +759,7 @@ export function useCall() {
     remoteStream,
     startCamera,
     stopCamera,
+    setMode,
     start,
     cancelQueue,
     skip,

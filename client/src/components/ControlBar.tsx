@@ -1,6 +1,7 @@
-import type { CallPhase } from "../lib/types";
+import type { CallPhase, ChatMode } from "../lib/types";
 
 interface Props {
+  mode?: ChatMode;
   phase: CallPhase;
   isMuted: boolean;
   isCameraOff: boolean;
@@ -120,6 +121,7 @@ const Stop = () => (
 );
 
 export function ControlBar({
+  mode = "video",
   phase,
   isMuted,
   isCameraOff,
@@ -136,6 +138,7 @@ export function ControlBar({
 
   return (
     <div className="flex flex-wrap items-start justify-center gap-x-1 gap-y-3 sm:gap-x-5 sm:gap-y-4">
+      {mode === "video" && (<>
       <Control
         label={isMuted ? "Unmute" : "Mute"}
         variant={isMuted ? "active" : "default"}
@@ -151,6 +154,7 @@ export function ControlBar({
       >
         {isCameraOff ? <CamOff /> : <CamOn />}
       </Control>
+      </>)}
 
       {!inCall && !queued && (
         <Control label="Start" variant="primary" large onClick={onStart}>
@@ -166,7 +170,7 @@ export function ControlBar({
 
       {inCall && (
         <>
-          <Control label="End" variant="danger" large onClick={onEnd}>
+          <Control label={mode === "text" ? "Stop" : "End"} variant="danger" large onClick={onEnd}>
             <EndCall />
           </Control>
 

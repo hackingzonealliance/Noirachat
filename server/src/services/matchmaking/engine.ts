@@ -116,6 +116,7 @@ export function explainIncompatibility(
   now: number,
 ): string | null {
   if (a.userId === b.userId) return "same user";
+  if (a.mode !== b.mode) return "different chat modes";
 
   if (a.blockedIds.has(b.userId)) return "A has blocked B";
   if (b.blockedIds.has(a.userId)) return "B has blocked A";
@@ -174,6 +175,7 @@ export function isCompatible(
   now: number,
 ): boolean {
   if (a.userId === b.userId) return false;
+  if (a.mode !== b.mode) return false;
 
   // --- Hard rules, never relaxed ---
   if (a.blockedIds.has(b.userId)) return false;
@@ -243,6 +245,7 @@ export function buildMatchResult(
   b.relaxStage = stage;
   return {
     roomId: randomUUID(),
+    mode: a.mode,
     a,
     b,
     stage,
@@ -369,6 +372,7 @@ export class MatchmakingEngine {
     b.relaxStage = stage;
     return {
       roomId: randomUUID(),
+      mode: a.mode,
       a,
       b,
       stage,

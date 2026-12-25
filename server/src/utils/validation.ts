@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { normalizeCountry, normalizeCountryList } from "../config/countries";
-import { MatchFilters, DEFAULT_FILTERS } from "../types";
+import { MatchFilters, DEFAULT_FILTERS, ChatMode } from "../types";
 
 const usernameSchema = z
   .string()
@@ -104,16 +104,17 @@ export const updateProfileSchema = z.object({
  * never be guessed at.
  */
 export const matchFiltersSchema = z.object({
+  mode: z.enum(["video", "text"]).catch("video"),
   gender: z.enum(["any", "male", "female", "other"]).catch("any"),
   countries: z.array(z.string()).max(50).catch([]),
   city: z.string().trim().min(1).max(85).nullish().catch(null),
 });
 
-export function parseMatchFilters(input: unknown): MatchFilters {
-  if (input === undefined || input === null) return { ...DEFAULT_FILTERS };
+export function parseMatchRequest(input: unknown): { filters: MatchFilters; mode: ChatMode } {
+  if (input === undefined || input === null) return { filters: { ...DEFAULT_FILTERS }, mode: "video" };
 
   const parsed = matchFiltersSchema.safeParse(input);
-  if (!parsed.success) return { ...DEFAULT_FILTERS };
+  if (!parsed.success) return { filters: { ...DEFAULT_FILTERS }, mode: "video" };
 
   const countries = normalizeCountryList(parsed.data.countries);
 
@@ -122,7 +123,11 @@ export function parseMatchFilters(input: unknown): MatchFilters {
   // than match the wrong one.
   const city = countries.length === 1 ? (parsed.data.city ?? null) : null;
 
-  return { gender: parsed.data.gender, countries, city };
+  return { filters: { gender: parsed.data.gender, countries, city }, mode: parsed.data.mode };
+}
+
+export function parseMatchFilters(input: unknown): MatchFilters {
+  return parseMatchRequest(input).filters;
 }
 
 /**

@@ -12,6 +12,8 @@ export type InferredGender = "male" | "female" | "unknown";
 /** What a user asks to be matched with. "any" means no constraint. */
 export type GenderPreference = Gender | "any";
 
+export type ChatMode = "video" | "text";
+
 export interface MatchFilters {
   /** "any" = no gender constraint. */
   gender: GenderPreference;
@@ -49,6 +51,7 @@ export interface QueueEntry {
   country: string | null;
   city: string | null;
   isPremium: boolean;
+  mode: ChatMode;
   filters: MatchFilters;
   /** Users this person blocked, or who blocked them. Never relaxed. */
   blockedIds: Set<string>;
@@ -61,6 +64,7 @@ export interface QueueEntry {
 
 export interface MatchResult {
   roomId: string;
+  mode: ChatMode;
   a: QueueEntry;
   b: QueueEntry;
   /** Which relaxation stage produced the match. */

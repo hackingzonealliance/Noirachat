@@ -2,6 +2,7 @@
 
 export type Gender = "male" | "female" | "other";
 export type GenderPreference = Gender | "any";
+export type ChatMode = "video" | "text";
 
 /**
  * Who to suggest by default.
@@ -42,6 +43,7 @@ export interface PartnerProfile {
 
 export interface MatchFound {
   roomId: string;
+  mode?: ChatMode;
   isInitiator: boolean;
   partner: PartnerProfile;
   waitedMs: number;
@@ -57,6 +59,7 @@ export interface ChatMessage {
 }
 
 export interface QueueJoined {
+  mode?: ChatMode;
   position: number;
   size: number;
   filters: MatchFilters;

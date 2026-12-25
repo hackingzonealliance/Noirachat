@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useCall } from "../hooks/useCall";
 import { useAuthStore } from "../store/authStore";
@@ -13,7 +13,7 @@ import { ReportModal } from "../components/ReportModal";
 import { Logo } from "../components/Logo";
 import { useGenderDetect } from "../hooks/useGenderDetect";
 import { DEFAULT_FILTERS, oppositeGender } from "../lib/types";
-import type { MatchFilters } from "../lib/types";
+import type { ChatMode, MatchFilters } from "../lib/types";
 import { getSocket } from "../lib/socket";
 
 const FILTERS_KEY = "omextv.filters";
@@ -60,6 +60,12 @@ function CallTimer() {
 }
 
 export default function Chat() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [mode, setMode] = useState<ChatMode>(() => {
+    const q = searchParams.get("mode");
+    if (q === "text" || q === "video") return q;
+    return localStorage.getItem("noirchat.mode") === "text" ? "text" : "video";
+  });
   const user = useAuthStore((s) => s.user);
   /*
    * Read from the expiry, not the stored flag.
@@ -111,6 +117,7 @@ export default function Chat() {
     localStream,
     remoteStream,
     startCamera,
+    setMode: setCallMode,
     start,
     cancelQueue,
     skip,
@@ -127,7 +134,7 @@ export default function Chat() {
   }, [filters]);
 
   // Runs once the camera is up; the result only picks a default.
-  const detect = useGenderDetect(localStream);
+  const detect = useGenderDetect(mode === "video" ? localStream : null);
 
   /*
    * Suggest the opposite gender — but only once, and only if the user has not
@@ -158,8 +165,15 @@ export default function Chat() {
   // Warm the camera up front: asking for permission at the moment of matching
   // costs a partner, because the other side waits on a browser prompt.
   useEffect(() => {
-    void startCamera();
-  }, [startCamera]);
+    localStorage.setItem("noirchat.mode", mode);
+    setCallMode(mode);
+    if (mode === "video") void startCamera();
+  }, [mode, setCallMode, startCamera]);
+
+  const chooseMode = (next: ChatMode) => {
+    setMode(next);
+    setSearchParams({ mode: next }, { replace: true });
+  };
 
   const onlineCountries = useOnlineCountries();
   const isLive = state.phase === "live";
@@ -189,7 +203,7 @@ export default function Chat() {
      * with vh.
      */
     <div className="flex h-dvh flex-col overflow-hidden">
-      <h1 className="sr-only">NoirChat video chat</h1>
+      <h1 className="sr-only">NoirChat {mode} chat</h1>
       <header className="border-b border-ink-200/70 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between px-5">
           <Logo />
@@ -276,15 +290,49 @@ export default function Chat() {
 
       <main className="mx-auto flex w-full min-h-0 max-w-[1400px] flex-1 flex-col gap-3 px-3 pb-3 pt-3 lg:grid lg:grid-cols-[1fr_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:px-5 lg:py-5">
         <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-4">
-          <VideoStage
-            localStream={localStream}
-            remoteStream={remoteStream}
-            phase={state.phase}
-            partner={state.partner}
-            selfName={user?.username ?? "You"}
-            isCameraOff={state.isCameraOff}
-            queuePosition={state.queuePosition}
-          />
+          {!filtersLocked && (
+            <div className="grid shrink-0 grid-cols-2 gap-3" role="group" aria-label="Choose chat type">
+              <button type="button" aria-pressed={mode === "video"} onClick={() => chooseMode("video")} className={`flex items-center gap-3 rounded-2xl p-3 text-left ring-2 transition sm:p-4 ${mode === "video" ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-900 ring-ink-200 hover:ring-brand-300"}`}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5" /><path d="m15 11 7-4v10l-7-4z" /></svg>
+                <span><span className="block text-base font-bold leading-tight">Video Chat</span><span className={`block text-xs ${mode === "video" ? "text-white/85" : "text-ink-500"}`}>One-to-one with camera</span></span>
+              </button>
+              <button type="button" aria-pressed={mode === "text"} onClick={() => chooseMode("text")} className={`flex items-center gap-3 rounded-2xl p-3 text-left ring-2 transition sm:p-4 ${mode === "text" ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-900 ring-ink-200 hover:ring-brand-300"}`}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" /><path d="M8 10h8M8 13.5h5" /></svg>
+                <span><span className="block text-base font-bold leading-tight">Text Chat</span><span className={`block text-xs ${mode === "text" ? "text-white/85" : "text-ink-500"}`}>One-to-one, no camera</span></span>
+              </button>
+            </div>
+          )}
+
+          {mode === "video" ? (
+            <VideoStage
+              localStream={localStream}
+              remoteStream={remoteStream}
+              phase={state.phase}
+              partner={state.partner}
+              selfName={user?.username ?? "You"}
+              isCameraOff={state.isCameraOff}
+              queuePosition={state.queuePosition}
+            />
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <div className="shrink-0 rounded-2xl bg-white px-4 py-3 ring-1 ring-ink-200">
+                <p className="text-base font-bold text-ink-900">
+                  {isLive && state.partner ? `Texting ${state.partner.username}` : state.phase === "queued" ? "Finding someone to text…" : "Text Chat"}
+                </p>
+                <p className="text-sm text-ink-500">
+                  {isLive ? "You are matched. Say hello." : state.phase === "queued" ? "Waiting for a text partner. No camera is used." : "Press Start to meet someone by text. No camera is used."}
+                </p>
+              </div>
+              <ChatPanel
+                messages={state.messages}
+                myUserId={user?.id ?? null}
+                disabled={!isLive}
+                partnerTyping={state.partnerTyping}
+                onSend={sendMessage}
+                onTyping={setTyping}
+              />
+            </div>
+          )}
 
           <ActiveFilters
             filters={filters}
@@ -300,11 +348,12 @@ export default function Chat() {
           />
 
           <ControlBar
+            mode={mode}
             phase={state.phase}
             isMuted={state.isMuted}
             isCameraOff={state.isCameraOff}
-            onStart={() => void start(filters)}
-            onSkip={() => skip(filters)}
+            onStart={() => void start(filters, mode)}
+            onSkip={() => skip(filters, mode)}
             onEnd={endChat}
             onCancelQueue={cancelQueue}
             onToggleMute={toggleMute}
@@ -320,7 +369,7 @@ export default function Chat() {
           onClick={() => setSheetOpen(true)}
           className="min-h-11 rounded-xl bg-white px-4 text-sm font-medium text-ink-700 ring-1 ring-ink-200 lg:hidden"
         >
-          Chat and filters
+          {mode === "text" ? "Filters" : "Chat and filters"}
         </button>
 
         {sheetOpen && (
@@ -343,6 +392,7 @@ export default function Chat() {
             aria-label="Close"
             className="mx-auto h-1.5 w-10 shrink-0 rounded-full bg-ink-300 lg:hidden"
           />
+          {mode === "video" && (
           <div
             role="tablist"
             className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-ink-200"
@@ -363,8 +413,9 @@ export default function Chat() {
               </button>
             ))}
           </div>
+          )}
 
-          {tab === "chat" && (
+          {mode === "video" && tab === "chat" && (
             <ChatPanel
               messages={state.messages}
               myUserId={user?.id ?? null}
@@ -375,7 +426,7 @@ export default function Chat() {
             />
           )}
 
-          {tab === "filters" && (
+          {(mode === "text" || tab === "filters") && (
             <FilterPanel
               filters={filters}
               onChange={setFilters}

@@ -4,7 +4,7 @@ import { useAuthStore } from "../store/authStore";
 import { Logo } from "../components/Logo";
 import { LegalFooter } from "../components/LegalFooter";
 import { WakingNotice } from "../components/WakingNotice";
-import type { Gender } from "../lib/types";
+import type { ChatMode, Gender } from "../lib/types";
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: "male", label: "Male" },
@@ -24,6 +24,7 @@ export default function Guest() {
   const [ageOk, setAgeOk] = useState<boolean | null>(null);
   const [username, setUsername] = useState(randomName);
   const [gender, setGender] = useState<Gender>("male");
+  const [mode, setMode] = useState<ChatMode>("video");
 
   if (token) return <Navigate to="/chat" replace />;
 
@@ -31,7 +32,8 @@ export default function Guest() {
     event.preventDefault();
     try {
       await guest({ ageConfirmed: true, username: username.trim(), gender, country: "IN" });
-      navigate("/chat");
+      localStorage.setItem("noirchat.mode", mode);
+      navigate(`/chat?mode=${mode}`);
     } catch {
       // The store holds the message.
     }
@@ -76,6 +78,21 @@ export default function Guest() {
                   {GENDERS.map((option) => (
                     <button key={option.value} type="button" onClick={() => setGender(option.value)} className={`rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${gender === option.value ? "bg-brand-500 text-white" : "bg-ink-100 text-ink-700 hover:bg-ink-200"}`}>{option.label}</button>
                   ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 block text-sm font-medium text-ink-700">Choose how to chat</legend>
+                <div className="grid grid-cols-2 gap-3">
+                  <button type="button" aria-pressed={mode === "video"} onClick={() => setMode("video")} className={`rounded-2xl p-4 text-left ring-2 transition ${mode === "video" ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-900 ring-ink-200 hover:ring-brand-300"}`}>
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5" /><path d="m15 11 7-4v10l-7-4z" /></svg>
+                    <span className="mt-2 block text-base font-bold">Video Chat</span>
+                    <span className={`mt-1 block text-xs leading-snug ${mode === "video" ? "text-white/85" : "text-ink-500"}`}>One-to-one with camera</span>
+                  </button>
+                  <button type="button" aria-pressed={mode === "text"} onClick={() => setMode("text")} className={`rounded-2xl p-4 text-left ring-2 transition ${mode === "text" ? "bg-brand-500 text-white ring-brand-500" : "bg-white text-ink-900 ring-ink-200 hover:ring-brand-300"}`}>
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" /><path d="M8 10h8M8 13.5h5" /></svg>
+                    <span className="mt-2 block text-base font-bold">Text Chat</span>
+                    <span className={`mt-1 block text-xs leading-snug ${mode === "text" ? "text-white/85" : "text-ink-500"}`}>One-to-one, no camera</span>
+                  </button>
                 </div>
               </fieldset>
               {error && <p className="text-sm text-danger-500">{error}</p>}

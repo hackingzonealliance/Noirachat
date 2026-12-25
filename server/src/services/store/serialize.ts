@@ -1,4 +1,4 @@
-import { QueueEntry, MatchFilters, Gender, InferredGender } from "../../types";
+import { QueueEntry, MatchFilters, Gender, InferredGender, ChatMode } from "../../types";
 
 /**
  * QueueEntry carries a Set and a Map, neither of which survives JSON.
@@ -18,6 +18,7 @@ interface SerializedEntry {
   c: string | null; // country
   ct: string | null; // city
   p: boolean; // isPremium
+  m?: ChatMode; // mode
   f: MatchFilters;
   b: string[]; // blockedIds
   r: [string, number][]; // recentPartners
@@ -37,6 +38,7 @@ export function serializeEntry(entry: QueueEntry): string {
     c: entry.country,
     ct: entry.city,
     p: entry.isPremium,
+    m: entry.mode,
     f: entry.filters,
     b: [...entry.blockedIds],
     r: [...entry.recentPartners],
@@ -68,6 +70,7 @@ export function deserializeEntry(raw: string | null): QueueEntry | null {
     country: parsed.c,
     city: parsed.ct,
     isPremium: parsed.p,
+    mode: parsed.m === "text" ? "text" : "video",
     filters: parsed.f,
     blockedIds: new Set(Array.isArray(parsed.b) ? parsed.b : []),
     recentPartners: new Map(Array.isArray(parsed.r) ? parsed.r : []),

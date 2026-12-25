@@ -4,7 +4,7 @@ import { stores } from "../store";
 import { persistSessionStart, loadBlockedIds, loadRecentPartners } from "../pairing";
 import type { PairRecord } from "../store/types";
 import { genderService } from "../gender/service";
-import { parseMatchFilters } from "../../utils/validation";
+import { parseMatchRequest } from "../../utils/validation";
 import { applyEntitlement } from "../coins/entitlement";
 import { coins } from "../coins";
 import { MatchResult, QueueEntry } from "../../types";
@@ -41,7 +41,8 @@ export async function onJoinQueue(socket: AuthedSocket, payload: unknown): Promi
     return;
   }
 
-  if (env.REQUIRE_GENDER_VERIFICATION && !isGenderVerified(user)) {
+  const requestedEarly = parseMatchRequest(payload);
+  if (requestedEarly.mode === "video" && env.REQUIRE_GENDER_VERIFICATION && !isGenderVerified(user)) {
     socket.emit("queue-error", {
       code: "verification_required",
       message: "Camera verification is required before matching.",
@@ -82,7 +83,7 @@ export async function onJoinQueue(socket: AuthedSocket, payload: unknown): Promi
   const wallet = await coins().walletFor(user.id);
   const balance = wallet?.coins ?? 0;
 
-  const requested = parseMatchFilters(payload);
+  const { filters: requested, mode } = requestedEarly;
   const { filters, dropped } = applyEntitlement(requested, user.isPremium, balance);
   if (dropped.length > 0) {
     socket.emit("filters-restricted", {
@@ -93,7 +94,7 @@ export async function onJoinQueue(socket: AuthedSocket, payload: unknown): Promi
   }
 
   try {
-    const entry = await buildQueueEntry(socket, filters);
+    const entry = await buildQueueEntry(socket, filters, mode);
     const match = await matcher.joinQueue(entry);
 
     if (match) {
@@ -103,6 +104,7 @@ export async function onJoinQueue(socket: AuthedSocket, payload: unknown): Promi
         position: await matcher.queuePosition(user.id),
         size: await matcher.queueSize(),
         filters,
+        mode,
       });
     }
   } catch (err) {
@@ -112,7 +114,7 @@ export async function onJoinQueue(socket: AuthedSocket, payload: unknown): Promi
   }
 }
 
-async function buildQueueEntry(socket: AuthedSocket, filters: QueueEntry["filters"]): Promise<QueueEntry> {
+async function buildQueueEntry(socket: AuthedSocket, filters: QueueEntry["filters"], mode: QueueEntry["mode"]): Promise<QueueEntry> {
   const user = socket.user;
 
   // Loaded before the (synchronous) matching step, so the matcher never awaits.
@@ -134,6 +136,7 @@ async function buildQueueEntry(socket: AuthedSocket, filters: QueueEntry["filter
     country: user.country,
     city: user.city,
     isPremium: user.isPremium,
+    mode,
     filters,
     blockedIds,
     recentPartners,
@@ -219,6 +222,7 @@ export async function establishMatch(match: MatchResult, depth = 0): Promise<voi
   // Exactly one side creates the WebRTC offer, else both would and glare.
   aSocket.emit("match-found", {
     roomId: match.roomId,
+    mode: match.mode,
     isInitiator: true,
     partner: publicProfile(match.b),
     waitedMs: match.matchedOn.aWaitedMs,
@@ -227,13 +231,14 @@ export async function establishMatch(match: MatchResult, depth = 0): Promise<voi
 
   bSocket.emit("match-found", {
     roomId: match.roomId,
+    mode: match.mode,
     isInitiator: false,
     partner: publicProfile(match.a),
     waitedMs: match.matchedOn.bWaitedMs,
     relaxStage: match.stage,
   });
 
-  scheduleCallCharge(match);
+  if (match.mode === "video") scheduleCallCharge(match);
 }
 
 /** What the other person is allowed to learn about you. Never the email. */
