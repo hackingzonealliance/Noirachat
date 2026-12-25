@@ -1,1 +1,12 @@
-{"engines":{"node":">=20"},"name":"noirchat","private":true,"scripts":{"build":"npm --prefix client ci --include=dev && npm --prefix client run build && npm --prefix server ci --include=dev && npm --prefix server exec prisma generate && npm --prefix server run build","start":"npm --prefix server exec prisma migrate deploy && node server/dist/index.js"},"version":"1.0.0"}
+{
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "noirchat",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix client ci --include=dev && npm --prefix client run build && npm --prefix server ci --include=dev && cd server && npx prisma generate && npm run build",
+    "start": "cd server && npx prisma migrate deploy && node dist/index.js"
+  },
+  "version": "1.0.0"
+}
