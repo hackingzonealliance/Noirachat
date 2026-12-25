@@ -202,8 +202,10 @@ function presence() { api('/api/presence', { name: nick(), gender: state.gender 
 
 // ---------- Matchmaking ----------
 function setComposerVisible(v){ $('#mainComposer').classList.toggle('hidden', !v); if(!v) $('#typingLine').classList.add('hidden'); }
+// Header video-call button sirf match ke baad — searching/idle me neeche wala Video mode button hi ekmatra video icon rahe (dual icon na dikhe)
+function setVideoBtnVisible(v){ $('#videoBtn').classList.toggle('hidden', !v); }
 function setChatIdle(title='Ready to chat', meta=null){
-  setComposerVisible(false);
+  setComposerVisible(false); setVideoBtnVisible(false);
   $('#peerName').textContent = title;
   $('#peerMeta').textContent = meta || ((nick()!=='Stranger'?nick():'You') + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '') + ' · pick your match and say hello');
   $('#peerAvatar').innerHTML = icon('moon');
@@ -216,7 +218,7 @@ async function startSearch() {
   if (!ageOk()) return showAgeGate();
   if (!setupOk()) return showSetup();
   endCall(false);
-  state.peer = null; state.searching = true; state.searchStart = Date.now(); setComposerVisible(false);
+  state.peer = null; state.searching = true; state.searchStart = Date.now(); setComposerVisible(false); setVideoBtnVisible(false);
   const p = prefs();
   go('home');
   $('#peerName').textContent = 'Searching…';
@@ -251,7 +253,7 @@ function onMatched({ peer, shared, initiator }) {
   $('#searchingInline').classList.add('hidden');
   const ec2=$('#emptyChat'); if(ec2) ec2.classList.add('hidden');
   $('#messages').querySelectorAll('.msg').forEach(m=>m.remove());
-  setComposerVisible(true);
+  setComposerVisible(true); setVideoBtnVisible(true);
   $('#chatInput').disabled = false; $('#chatInput').placeholder='Type a message…';
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
   addMsg('You are matched! Say hello. Video opens only after both sides say yes.', 'sys');
@@ -263,7 +265,7 @@ function onMatched({ peer, shared, initiator }) {
 function onPeerLeft() {
   if (!state.peer) return;
   addMsg('The stranger left. Tap Next to find a new match.', 'sys');
-  state.peer = null; endCall(false); setComposerVisible(false);
+  state.peer = null; endCall(false); setComposerVisible(false); setVideoBtnVisible(false);
   $('#chatInput').disabled = true; $('#chatInput').placeholder='Find a match to start chatting…';
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
 }
