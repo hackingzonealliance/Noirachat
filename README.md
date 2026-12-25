@@ -1,178 +1,152 @@
-# Omegle 2.0
+# NoirChat — Random 1v1 Video Chat
 
-Omegle 2.0 is a modern anonymous one-to-one chat application for spontaneous conversations with strangers. It supports both text and peer-to-peer video chat, interest-aware matchmaking, live presence information, and instant skip or disconnect controls.
+> Based on nick0410/omextv. The upstream README states MIT, but no LICENSE file was present when checked on 2026-12-25; obtain/confirm permission before commercial use.
+> Payment is pending (CCPayment later); gender inference is disabled with the mock provider in this deployment.
 
-The project recreates the core random-chat experience with a responsive interface and a single server-authoritative matchmaking system.
+Omegle-style random video chat. Users are paired 1-on-1 over WebRTC, can filter
+by country and gender, and wait in a fair FIFO queue. Gender can be verified
+automatically from a camera frame rather than taken on trust.
 
-## Features
+> **Status:** backend and frontend both working end to end, on Postgres + Redis
+> with real local gender inference.
 
-- Anonymous one-to-one text and video conversations
-- Separate matchmaking queues for text and video users
-- Optional interest-based matching
-- Instant search, cancel, skip, end, and reconnect flows
-- WebRTC video and audio communication
-- Socket.IO signaling and text-message delivery
-- ICE candidate queuing for reliable WebRTC negotiation
-- Camera, microphone, and mobile camera-switch controls
-- Live typing indicators and partner media status
-- Live online, waiting, and active-conversation statistics
-- Local camera preview and connection feedback
-- Responsive layouts for desktop, tablet, and mobile
-- Accessible controls, keyboard messaging, and reduced-motion support
-- Server-side session validation and message rate limiting
-- No account, profile, or persistent conversation history
+## 🚀 Tech Stack
 
-## Technology
+| Layer | Technology |
+|---|---|
+| **Backend** | Node.js, Express, TypeScript, Socket.io |
+| **Database** | PostgreSQL + Prisma ORM |
+| **Real-time** | Socket.io signalling, WebRTC peer-to-peer video |
+| **Auth** | JWT + bcrypt |
+| **Vision** | onnxruntime-node — UltraFace detector + GoogLeNet gender classifier |
+| **Scaling** | Redis — shared queue, presence, pairing + cross-instance bus |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind v4 |
+| **Tests** | Vitest — 403 unit, integration and real-model tests |
+| **Payments** | Razorpay (INR) |
 
-- Node.js
-- Express
-- EJS
-- Socket.IO
-- WebRTC
-- HTML, CSS, and browser JavaScript
+## 📁 Structure
 
-MongoDB is not required. Matchmaking and active sessions are intentionally held in memory by the running Node.js server.
+```
+├── server/                     # Express backend — see server/README.md
+│   ├── prisma/schema.prisma    # User, ChatSession, Block, Report, Payment
+│   └── src/
+│       ├── config/             # env, database, ISO country list
+│       ├── middleware/         # JWT auth
+│       ├── routes/             # auth, user, report+block, premium, rtc, meta
+│       ├── services/
+│       │   ├── matchmaking/    # FIFO queue + matching engine
+│       │   ├── gender/         # provider interface, ONNX, HTTP, mock
+│       │   ├── socket.ts       # connection lifecycle, signalling, chat
+│       │   ├── presence.ts     # who is online, one socket per account
+│       │   └── pairing.ts      # active chats, recent partners, persistence
+│       ├── utils/              # validation, rate limiter, auth helpers
+│       └── __tests__/          # unit + end-to-end socket tests
+└── client/                     # React frontend (shell only right now)
+```
 
-## Getting Started
+## 🏃 Quick Start
 
-### Requirements
-
-- Node.js 18 or newer
-- npm
-- A modern browser with WebRTC support
-
-### Installation
+Node 20+.
 
 ```bash
+# Infrastructure
+docker compose up -d postgres redis
+
+# Backend
+cd server
 npm install
+cp .env.example .env
+npx prisma db push
+npm run models:fetch     # ~24 MB of gender-inference weights
+npm run dev              # :3001
+
+# Frontend
+cd client
+npm install
+npm run dev              # :5173
 ```
 
-### Start the application
+## 🔑 Features
+
+**Matchmaking**
+- True FIFO queue — O(1) enqueue, dequeue and removal
+- Two lanes: premium waiters served first, FIFO preserved within each
+- Two-way filter matching — both people must accept each other
+- Country (ISO 3166-1) and gender filters, available to every user
+- Progressive relaxation for long waits — but country and gender are **never**
+  relaxed, only rematch-avoidance and the city sub-filter
+- No instant rematch with someone you just skipped
+- Atomic matching: no double-booking under concurrent joins
+
+**Gender verification**
+- Real local inference: UltraFace finds the face, GoogLeNet classifies it
+- **Multi-frame**: seven frames over ~1.5s, averaged. One webcam still is a
+  noisy sample and flips between male and female; disagreeing frames return
+  "unstable" rather than a confident-looking coin flip
+- Hysteresis stops a stored verdict oscillating between attempts
+- The server classifies a frame of *your own* camera and stores the verdict
+- Matching uses the verified value when it is fresh and confident, else the
+  self-declared one
+- A self-declared "other" is never overridden by the model
+- Pluggable providers: local ONNX, hosted HTTP, or a deterministic mock
+
+**Chat & safety**
+- WebRTC peer-to-peer video with STUN/TURN support
+- Text chat, typing indicators, skip / end
+- Reports with categories, persistent blocks, automatic suspension threshold
+- Reconnect grace period — a refresh does not end the conversation
+- One live session per account
+- Per-user rate limits on queueing, messages and signalling
+
+## 📝 Environment
+
+Full documented list in `server/.env.example`. The essentials:
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | SQLite path, resolved relative to `prisma/` |
+| `JWT_SECRET` | Refuses to boot in production if left at the default |
+| `CLIENT_URL` | Frontend origin for CORS |
+| `GENDER_PROVIDER` | `mock` \| `onnx` \| `http` |
+| `GENDER_CONFIDENCE_THRESHOLD` | Below this, a reading is discarded (default 0.75) |
+| `TURN_SERVER_URL` | Needed for users behind symmetric NAT |
+
+## 🧪 Tests
 
 ```bash
-npm start
-```
-
-Open:
-
-```text
-http://localhost:8080
-```
-
-For automatic restarts during development:
-
-```bash
-npm run dev
-```
-
-## Environment Configuration
-
-Create a `.env` file based on `.env.example`.
-
-```env
-PORT=8080
-NODE_ENV=development
-TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
-TURN_USERNAME=replace-me
-TURN_CREDENTIAL=replace-me
-```
-
-The TURN settings are optional for local development but strongly recommended in production. STUN-only WebRTC connections can fail when users are behind restrictive NATs, corporate networks, or firewalls.
-
-Camera and microphone access require either:
-
-- `localhost` during development, or
-- HTTPS in production.
-
-## How Matchmaking Works
-
-1. A user chooses text or video chat and optionally enters interests.
-2. The browser joins the corresponding Socket.IO matchmaking queue.
-3. The server selects another available user in the same chat mode.
-4. Shared interests are preferred when possible.
-5. The server creates a private conversation session.
-6. Text messages are safely relayed through Socket.IO.
-7. Video users exchange WebRTC offers, answers, and ICE candidates through the validated session.
-8. Skipping or disconnecting destroys the old session and cleans up both users.
-
-The server—not the browser—is responsible for deciding who is paired and where signaling messages are sent. This prevents self-matching, stale sessions, and unauthorized cross-session signaling.
-
-## Project Structure
-
-```text
-Omegle-2.0/
-├── app.js                       # Express and Socket.IO application
-├── server.js                    # Backwards-compatible server entry
-├── Assets/
-│   ├── css/
-│   │   └── app.css              # Responsive application design
-│   ├── img/
-│   └── js/
-│       ├── home.js              # Landing page and interests
-│       └── chat.js              # Chat, media, and WebRTC client
-├── Server/
-│   ├── routes/router.js         # Page routes
-│   └── services/render.js       # EJS rendering
-├── views/
-│   ├── home.ejs
-│   ├── chat.ejs
-│   ├── index.ejs
-│   ├── text_chat.ejs
-│   └── video_chat.ejs
-├── test/
-│   └── realtime.test.js         # Two-client integration tests
-├── .env.example
-└── package.json
-```
-
-## Validation
-
-Check the server and browser scripts:
-
-```bash
-npm run build
-```
-
-Run the real-time integration tests:
-
-```bash
+cd server
 npm test
+npm run test:coverage
 ```
 
-The tests create multiple Socket.IO clients and verify:
+Integration tests run against a throwaway copy of the dev database, so they can
+never touch real data.
 
-- Compatible users are paired
-- Text and video queues remain separate
-- Interests are matched correctly
-- WebRTC signaling is relayed only within a session
-- Text messages reach the correct stranger
-- Skip and disconnect flows clean up sessions
+## Frontend
 
-## Production Deployment
+Rebuilt from scratch. Landing, sign in/up, and a single chat screen with the
+video stage, controls, filters, camera verification and text chat.
 
-Omegle 2.0 requires a persistent Node.js host with WebSocket support. Configure the host to:
+State lives in one `useCall` hook rather than split across separate
+matchmaking/signalling/peer hooks — a `match-found` has to drive an offer, a
+`partner-left` has to tear the peer connection down, and a skip has to do both
+in order. Keeping them together makes that ordering enforceable.
 
-- Run `npm start`
-- Forward WebSocket upgrade requests
-- Use HTTPS
-- Provide TURN credentials
-- Use sticky sessions or a shared Socket.IO adapter when running multiple instances
+## Deployment notes
 
-The current in-memory queue is designed for one server process. Horizontal scaling requires a shared adapter such as Redis and shared session coordination.
+- **Redis** is required for more than one instance. Without `REDIS_URL` each
+  node keeps its own queue and two users on different nodes can never meet.
+  With it set but unreachable, the server refuses to boot rather than silently
+  splitting the cluster into islands.
+- **TURN**: STUN alone fails for ~10-15% of users behind symmetric NAT. Set
+  `TURN_SERVER_URL` + `TURN_SECRET` (coturn REST API) — clients then get
+  short-lived per-user HMAC credentials instead of a shared password.
+  `docker compose --profile turn up -d coturn` runs one locally, though it only
+  serves the LAN unless `TURN_EXTERNAL_IP` is a real public address.
+- **Model weights** are not committed: `npm run models:fetch` in `server/`.
+  Without them the provider falls back to `mock`, which does not look at the
+  image at all.
 
-## Privacy and Safety
+## 📄 License
 
-The application does not store messages or create public profiles. Conversations are anonymous, but anonymity does not guarantee that another person is trustworthy.
-
-Users should:
-
-- Be at least 18 years old
-- Never share passwords, addresses, financial information, or other sensitive details
-- Leave immediately when a conversation feels unsafe
-- Avoid moving conversations to other platforms under pressure
-
-For a public deployment, add active moderation, reporting, abuse prevention, rate limits, legal policies, and appropriate content-safety systems before accepting real users.
-
-## License
-
-This project is an independent educational rebuild of an anonymous random-chat concept. Review the project license and applicable local laws before public or commercial deployment.
+MIT

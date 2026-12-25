@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: noirchat
+    runtime: node
+    plan: free
+    region: singapore
+    branch: omextv
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: noirchat-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        value: https://noirchat.onrender.com
+      - key: ALLOWED_ORIGINS
+        value: https://noirchat.onrender.com
+      - key: GENDER_PROVIDER
+        value: mock
+      - key: REQUIRE_GENDER_VERIFICATION
+        value: "false"
+      - key: PAYMENT_PROVIDER
+        value: upi
+      - key: UPI_ID
+        value: ""
+      - key: ADMIN_EMAILS
+        value: ""
+
+databases:
+  - name: noirchat-db
+    plan: free
+    region: singapore
+    databaseName: noirchat
+    user: noirchat
