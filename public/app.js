@@ -212,7 +212,7 @@ function setVideoBtnVisible(v){ ['#videoBtn','#voiceBtn','#friendBtn','#reportBt
 function setChatIdle(title='Ready to chat', meta=null){
   setComposerVisible(false); setVideoBtnVisible(false);
   $('#peerName').textContent = title;
-  $('#peerMeta').textContent = meta || ((nick()!=='Stranger'?nick():'You') + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '') + ' · pick your match and say hello');
+  $('#peerMeta').textContent = meta || 'Pick your match and say hello';
   $('#peerAvatar').innerHTML = icon('moon');
   $('#searchingInline').classList.add('hidden');
   const ec=$('#emptyChat'); if(ec) ec.classList.remove('hidden');
@@ -227,7 +227,7 @@ async function startSearch() {
   const p = prefs();
   go('home');
   $('#peerName').textContent = 'Searching…';
-  $('#peerMeta').textContent = nick() + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '');
+  $('#peerMeta').textContent = 'Looking for someone new';
   $('#peerAvatar').innerHTML = icon('search');
   const ec=$('#emptyChat'); if(ec) ec.classList.add('hidden');
   $('#searchingInline').classList.remove('hidden');
