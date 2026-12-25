@@ -512,3 +512,36 @@ body{background:#f4f8fc}
 .characters{width:172px;height:203px;object-fit:cover;object-position:top;border-radius:22px;display:block;margin:0 auto 4px;transition:opacity .18s ease,transform .18s ease}
 .characters.swap{opacity:.25;transform:scale(.96)}
 .characters.big{width:205px;height:242px}
+
+/* ---- Click animation (2026-12-25): neela dabba gaya, smooth dabna aaya ---- */
+/* Browser ka tap-highlight chaukor neela dabba banata tha (gol kinare ignore karke) — poori UI se band */
+*{-webkit-tap-highlight-color:transparent}
+html{-webkit-touch-callout:none}
+/* UI par text select ka neela bhi nahi; likhne wali jagah + chat message select ho sakte hain */
+body{user-select:none;-webkit-user-select:none}
+input,textarea,select,.msg{user-select:text;-webkit-user-select:text}
+::selection{background:#cfe6fb;color:var(--text)}
+/* Har dabne wali cheez: halka sa andar dhase, rang halka badle, gol kinare ke saath */
+button,a,.btn,.mode,.gender-row button,.chips button,.lock-chip,.room-row,.room-card,
+.bottomnav a,.topnav a,.icon-btn,.nav-start,.check,.plan{
+  transition:transform .16s cubic-bezier(.34,1.4,.64,1),background-color .16s ease,
+    color .16s ease,border-color .16s ease,box-shadow .16s ease,filter .16s ease}
+button:active,.btn:active,.mode:active,.gender-row button:active,.chips button:active,
+.lock-chip:active,.icon-btn:active,.check:active{
+  transform:scale(.95);filter:brightness(.97)}
+/* Nav: dabne par gol pill halka neela bane (chaukor nahi), icon-text halka chhota */
+.bottomnav a:active,.topnav a:active{background:#e3f0fd;color:var(--blue);transform:scale(.93)}
+.bottomnav a.active:active{background:#d6e9fc}
+.nav-start:active{transform:scale(.9);filter:brightness(.95)}
+/* List/card: poori row halki si dhase, rang badle */
+.room-row:active{background:#eaf3fe;transform:scale(.985)}
+.room-card:active,.plan:active{transform:scale(.98);filter:brightness(.98)}
+.brand:active{transform:scale(.96)}
+/* Keyboard focus par bhi chaukor outline nahi, gol neeli ring */
+:focus{outline:none}
+:focus-visible{box-shadow:0 0 0 3px var(--blue-soft);border-radius:12px}
+input:focus-visible,select:focus-visible{box-shadow:0 0 0 3px var(--blue-soft)}
+@media (prefers-reduced-motion:reduce){
+  button,a,.btn,.mode,.gender-row button,.chips button,.lock-chip,.room-row,.room-card,
+  .bottomnav a,.topnav a,.icon-btn,.nav-start,.check,.plan{transition:none}
+}
