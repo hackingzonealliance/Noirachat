@@ -79,9 +79,8 @@ function showSetup(){
   $('#setupName').value = store.get('nick','') && store.get('nick','')!=='Stranger' ? store.get('nick','') : randomUsername();
   setupGender = store.get('gender',''); paintGender('#genderRow', setupGender); paintCharacter(setupGender);
   $('#setupGate').classList.remove('hidden');
-  setTimeout(()=>$('#setupName').focus(),60);
 }
-$('#randomNameBtn').onclick = () => { $('#setupName').value = randomUsername(); $('#setupName').focus(); };
+$('#randomNameBtn').onclick = () => { $('#setupName').value = randomUsername(); };
 $('#genderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; setupGender=b.dataset.gender; paintGender('#genderRow',setupGender); paintCharacter(setupGender); };
 $('#continueBtn').onclick = () => {
   const name = $('#setupName').value.trim().replace(/\s+/g,' ');
@@ -91,6 +90,7 @@ $('#continueBtn').onclick = () => {
   state.gender = setupGender; paintCharacter(setupGender);
   $('#nickInput').value = name; paintGender('#profileGenderRow', setupGender);
   $('#setupGate').classList.add('hidden');
+  if (document.activeElement) document.activeElement.blur();
   presence(); go('home');
   startSearch();
 };
@@ -117,7 +117,8 @@ function route() {
   if (!VIEWS.includes(view)) view = 'home';
   VIEWS.forEach(v => $('#view-' + v).classList.toggle('hidden', v !== view));
   $$('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === view));
-  window.scrollTo({ top: 0 });
+  if (document.activeElement && document.activeElement.matches('input,select,textarea')) document.activeElement.blur();
+  const app=$('#app'); if(app) app.scrollTop=0;
 }
 window.addEventListener('hashchange', route);
 
@@ -154,22 +155,26 @@ $('#interestChips').onclick = e => {
   const b = e.target.closest('[data-int]'); if (!b) return;
   state.interests.has(b.dataset.int) ? state.interests.delete(b.dataset.int) : state.interests.add(b.dataset.int);
   b.classList.toggle('active'); store.set('interests', [...state.interests]);
+  if (state.searching) startSearch();
 };
 $('#moodChips').onclick = e => {
   const b = e.target.closest('[data-mood]'); if (!b) return;
   state.mood = b.dataset.mood;
   $$('#moodChips button').forEach(x => x.classList.toggle('active', x === b));
+  if (state.searching) startSearch();
 };
 $('#modeRow').onclick = e => {
   const b = e.target.closest('[data-mode]'); if (!b) return;
   state.mode = b.dataset.mode;
   $$('#modeRow .mode').forEach(x => x.classList.toggle('active', x === b));
+  if (state.searching) startSearch();
 };
 $('#filtersBtn').onclick = () => $('#prefsExtra').classList.toggle('hidden');
 $$('.lock-chip').forEach(c => c.onclick = () => {
   if (state.premium) return toast(c.dataset.lock + ' — Premium is active, it will apply to your match');
   toast(c.dataset.lock + ' is a Premium feature'); go('premium');
 });
+$('#langSelect').onchange = () => { if (state.searching) startSearch(); };
 function prefs() {
   return { mode: state.mode, language: $('#langSelect').value, mood: state.mood, interests: [...state.interests], gender: state.gender };
 }
@@ -203,7 +208,7 @@ function presence() { api('/api/presence', { name: nick(), gender: state.gender 
 // ---------- Matchmaking ----------
 function setComposerVisible(v){ $('#mainComposer').classList.toggle('hidden', !v); if(!v) $('#typingLine').classList.add('hidden'); }
 // Header video-call button sirf match ke baad — searching/idle me neeche wala Video mode button hi ekmatra video icon rahe (dual icon na dikhe)
-function setVideoBtnVisible(v){ $('#videoBtn').classList.toggle('hidden', !v); }
+function setVideoBtnVisible(v){ ['#videoBtn','#voiceBtn','#friendBtn','#reportBtn'].forEach(sel=>$(sel).classList.toggle('hidden', !v)); }
 function setChatIdle(title='Ready to chat', meta=null){
   setComposerVisible(false); setVideoBtnVisible(false);
   $('#peerName').textContent = title;
@@ -242,7 +247,7 @@ async function cancelSearch(){
   state.searching = false; clearInterval(state.searchTimerInt);
   await api('/api/queue/leave').catch(() => {}); setChatIdle();
 }
-$('#navStart').onclick = startSearch;
+$('#navStart').onclick = () => { if (state.peer || state.searching) return go('home'); startSearch(); };
 function onMatched({ peer, shared, initiator }) {
   state.searching = false; clearInterval(state.searchTimerInt);
   state.peer = peer; state.initiator = initiator;
@@ -258,7 +263,7 @@ function onMatched({ peer, shared, initiator }) {
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
   addMsg('You are matched! Say hello. Video opens only after both sides say yes.', 'sys');
   if (shared && shared.length) addMsg('You both like: ' + shared.join(', ') + ' — start from there!', 'sys');
-  go('home'); beep(); setTimeout(()=>$('#chatInput').focus(),80);
+  go('home'); beep();
   if (state.mode === 'video') setTimeout(() => requestCall('video'), 600);
   if (state.mode === 'voice') setTimeout(() => requestCall('voice'), 600);
 }
@@ -268,6 +273,7 @@ function onPeerLeft() {
   state.peer = null; endCall(false); setComposerVisible(false); setVideoBtnVisible(false);
   $('#chatInput').disabled = true; $('#chatInput').placeholder='Find a match to start chatting…';
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
+  $('#peerName').textContent = 'Stranger left'; $('#peerMeta').textContent = 'Tap Next to find a new match';
 }
 $('#nextBtn').onclick = async () => {
   if (state.searching) return cancelSearch();
@@ -472,11 +478,10 @@ $('#roomGrid').onclick = async e => {
   addRoomMsg('', 'You joined the group. Be kind to everyone.');
   $('#roomsHome').classList.add('hidden');
   $('#roomChat').classList.remove('hidden');
-  setTimeout(()=>$('#roomInput').focus(),80);
 };
 $('#leaveRoom').onclick = async () => {
   await api('/api/room/leave').catch(() => {});
-  state.room = null; $('#roomChat').classList.add('hidden'); $('#roomsHome').classList.remove('hidden'); refreshRooms();
+  state.room = null; if (document.activeElement) document.activeElement.blur(); $('#roomChat').classList.add('hidden'); $('#roomsHome').classList.remove('hidden'); refreshRooms();
 };
 function addRoomMsg(from, text) {
   const d = document.createElement('div');
@@ -520,6 +525,7 @@ function loadYT(id, sync = true) {
   if (sync && state.peer) signal({ type: 'watch', action: 'load', videoId: id, time: 0 });
   $('#watchStatus').textContent = state.peer ? 'The video is syncing with your partner.' : 'The video is playing. It will sync with your partner after you match.';
 }
+$('#ytInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('#ytLoad').click(); });
 $('#ytLoad').onclick = () => {
   const id = ytId($('#ytInput').value);
   if (!id) return toast('Please paste a valid YouTube link');
@@ -560,6 +566,7 @@ $('#planGrid').onclick = async e => {
 };
 
 // ---------- Admin ----------
+$('#adminKey').addEventListener('keydown', e => { if (e.key === 'Enter') $('#adminLoad').click(); });
 $('#adminLoad').onclick = async () => {
   const key = $('#adminKey').value.trim();
   try {

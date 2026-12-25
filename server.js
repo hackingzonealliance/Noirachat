@@ -156,7 +156,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/events') {
     const id = u.searchParams.get('id');
-    if (!id) return json(res, 400, { error: 'id chahiye' });
+    if (!id) return json(res, 400, { error: 'Missing user id' });
     if (banned.has(id)) return json(res, 403, { error: 'banned' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     res.write('retry: 2000\n\n');
@@ -189,7 +189,7 @@ const server = http.createServer(async (req, res) => {
       clients.set(id, c); return json(res, 200, { ok: true, online: clients.size });
     }
     if (p === '/api/queue/join') {
-      if (!clients.has(id)) return json(res, 400, { error: 'pehle connect karo' });
+      if (!clients.has(id)) return json(res, 400, { error: 'Please reconnect and try again' });
       leavePair(id); removeFromQueue(id);
       const entry = { clientId: id, prefs: body.prefs || {}, since: Date.now() };
       queue.push(entry);
@@ -199,7 +199,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/queue/leave') { removeFromQueue(id); leavePair(id); return json(res, 200, { ok: true }); }
     if (p === '/api/chat/send') {
       const peer = pairs.get(id);
-      if (!peer) return json(res, 400, { error: 'koi peer nahi' });
+      if (!peer) return json(res, 400, { error: 'No chat partner right now' });
       const text = String(body.text || '').slice(0, 2000);
       if (text) send(peer, 'message', { text, kind: body.kind || 'text', at: Date.now() });
       return json(res, 200, { ok: true });
@@ -210,13 +210,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/signal') { // WebRTC + consent + watch-sync relay
       const peer = pairs.get(id);
-      if (!peer) return json(res, 400, { error: 'koi peer nahi' });
+      if (!peer) return json(res, 400, { error: 'No chat partner right now' });
       send(peer, 'signal', body.data || {});
       return json(res, 200, { ok: true });
     }
     if (p === '/api/room/join') {
       const set = groupRooms.get(body.room);
-      if (!set) return json(res, 404, { error: 'room nahi mila' });
+      if (!set) return json(res, 404, { error: 'Room not found' });
       const already = set.has(id);
       leaveRooms(id, false);
       set.add(id);
@@ -233,7 +233,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/room/send') {
       const set = groupRooms.get(body.room);
-      if (!set || !set.has(id)) return json(res, 400, { error: 'room join karo pehle' });
+      if (!set || !set.has(id)) return json(res, 400, { error: 'Join the room first' });
       const c = clients.get(id) || {};
       const text = String(body.text || '').slice(0, 1000);
       if (text) for (const m of set) if (m !== id) send(m, 'room-message', { room: body.room, from: c.name || 'Stranger', text, at: Date.now() });
@@ -247,10 +247,10 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (p === '/api/checkout') {
-      if (!PLANS[body.plan]) return json(res, 400, { error: 'plan galat hai' });
+      if (!PLANS[body.plan]) return json(res, 400, { error: 'Invalid plan' });
       try {
         const out = await ccpaymentCheckout(body.plan, id);
-        if (!out) return json(res, 503, { error: 'payment_setup_pending', message: 'CCPayment keys abhi set nahi hain. Server par CCPAYMENT_APP_ID aur CCPAYMENT_APP_SECRET daalo.' });
+        if (!out) return json(res, 503, { error: 'payment_setup_pending', message: 'CCPayment keys are not set on the server yet.' });
         return json(res, 200, out);
       } catch (e) { return json(res, 502, { error: String(e.message || e) }); }
     }
@@ -272,8 +272,8 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (p === '/api/admin/reports' || p === '/api/admin/ban') {
-      if (!ADMIN_KEY) return json(res, 503, { error: 'ADMIN_KEY set nahi hai server par' });
-      if ((req.headers['x-admin-key'] || body.key) !== ADMIN_KEY) return json(res, 401, { error: 'galat admin key' });
+      if (!ADMIN_KEY) return json(res, 503, { error: 'Admin key is not set on the server' });
+      if ((req.headers['x-admin-key'] || body.key) !== ADMIN_KEY) return json(res, 401, { error: 'Wrong admin key' });
       if (p === '/api/admin/reports') return json(res, 200, { reports: reports.slice(0, 100), banned: [...banned], online: clients.size, waiting: queue.length });
       if (body.clientId) { banned.add(body.clientId); leavePair(body.clientId); removeFromQueue(body.clientId); send(body.clientId, 'banned', {}); }
       return json(res, 200, { ok: true, banned: [...banned] });
