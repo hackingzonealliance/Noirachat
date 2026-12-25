@@ -60,21 +60,35 @@ const NAME_A=['Silent','Midnight','Cosmic','Velvet','Golden','Electric','Mystic'
 const NAME_B=['Moon','Tiger','Falcon','River','Star','Wolf','Lotus','Comet','Phoenix','Ocean','Rider','Echo','Flame','Cloud','Knight','Voyager'];
 function randomUsername(){ return NAME_A[Math.floor(Math.random()*NAME_A.length)]+NAME_B[Math.floor(Math.random()*NAME_B.length)]+Math.floor(10+Math.random()*90); }
 let setupGender = store.get('gender','');
+// Character badle gender se: Male -> ladki, Female -> ladka, Other -> other neutral
+function characterFor(g){ return g==='female' ? CHARACTERS.boy : g==='other' ? CHARACTERS.other : CHARACTERS.girl; }
+function paintCharacter(g){
+  const src = characterFor(g);
+  ['#setupCharacter','#emptyCharacter'].forEach(sel=>{
+    const img=$(sel); if(!img || img.getAttribute('src')===src) return;
+    img.classList.add('swap');
+    const pre=new Image(); pre.onload=()=>{ img.src=src; img.classList.remove('swap'); };
+    pre.onerror=()=>{ img.src=src; img.classList.remove('swap'); };
+    pre.src=src;
+  });
+}
+Object.values(CHARACTERS).forEach(s=>{ const i=new Image(); i.src=s; });
+$$('.characters').forEach(img=>{ img.src=CHARACTERS.girl; });
 function paintGender(rowId, val){ $$(rowId+' button').forEach(b=>b.classList.toggle('active', b.dataset.gender===val)); }
 function showSetup(){
   $('#setupName').value = store.get('nick','') && store.get('nick','')!=='Stranger' ? store.get('nick','') : randomUsername();
-  setupGender = store.get('gender',''); paintGender('#genderRow', setupGender);
+  setupGender = store.get('gender',''); paintGender('#genderRow', setupGender); paintCharacter(setupGender);
   $('#setupGate').classList.remove('hidden');
   setTimeout(()=>$('#setupName').focus(),60);
 }
 $('#randomNameBtn').onclick = () => { $('#setupName').value = randomUsername(); $('#setupName').focus(); };
-$('#genderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; setupGender=b.dataset.gender; paintGender('#genderRow',setupGender); };
+$('#genderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; setupGender=b.dataset.gender; paintGender('#genderRow',setupGender); paintCharacter(setupGender); };
 $('#continueBtn').onclick = () => {
   const name = $('#setupName').value.trim().replace(/\s+/g,' ');
   if (name.length < 3) return toast('Pick a username with at least 3 characters');
   if (!setupGender) return toast('Please select your gender');
   store.set('nick', name); store.set('gender', setupGender); store.set('setupDone', true);
-  state.gender = setupGender;
+  state.gender = setupGender; paintCharacter(setupGender);
   $('#nickInput').value = name; paintGender('#profileGenderRow', setupGender);
   $('#setupGate').classList.add('hidden');
   presence(); go('home');
@@ -111,8 +125,8 @@ window.addEventListener('hashchange', route);
 const nick = () => store.get('nick', 'Stranger');
 $('#nickInput').value = nick();
 $('#nickInput').onchange = e => { store.set('nick', e.target.value.trim() || 'Stranger'); presence(); toast('Name saved'); };
-paintGender('#profileGenderRow', state.gender);
-$('#profileGenderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; state.gender=b.dataset.gender; store.set('gender',state.gender); paintGender('#profileGenderRow',state.gender); presence(); toast('Gender saved'); };
+paintGender('#profileGenderRow', state.gender); paintCharacter(state.gender);
+$('#profileGenderRow').onclick = e => { const b=e.target.closest('[data-gender]'); if(!b) return; state.gender=b.dataset.gender; store.set('gender',state.gender); paintGender('#profileGenderRow',state.gender); paintCharacter(state.gender); presence(); toast('Gender saved'); };
 $('#avatarChips').innerHTML = AVATARS.map(a => `<button data-av="${a}" class="${store.get('avatar','moon')===a?'active':''}" title="${a}">${icon(a)}</button>`).join('');
 $('#myAvatar').innerHTML = avatarIcon(store.get('avatar', 'moon'));
 $('#avatarChips').onclick = e => {

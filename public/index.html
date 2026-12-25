@@ -26,7 +26,7 @@
 <!-- Setup: username + gender, then straight to chat -->
 <div id="setupGate" class="overlay hidden">
   <div class="gate-card setup-card">
-    <img class="characters" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" aria-hidden="true">
+    <img class="characters" id="setupCharacter" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" aria-hidden="true">
     <h1>Pick your name</h1>
     <p class="setup-sub">That is all we need. Then you go straight to chat.</p>
     <label class="field"><span>Username</span>
@@ -122,7 +122,7 @@
 
       <div id="messages" class="messages">
         <div class="empty-chat" id="emptyChat">
-          <img class="characters big" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" aria-hidden="true">
+          <img class="characters big" id="emptyCharacter" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" aria-hidden="true">
           <h2>Meet someone new. <span class="hl">Talk for real.</span></h2>
           <p>Match by interest, language and mood. Video opens only after both sides say yes.</p>
           <div class="hero-points compact-points">
@@ -258,6 +258,7 @@
 <div id="modal" class="overlay hidden"><div class="gate-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
 
+<script src="characters.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
