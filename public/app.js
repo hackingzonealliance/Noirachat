@@ -77,14 +77,14 @@ $('#continueBtn').onclick = () => {
   state.gender = setupGender;
   $('#nickInput').value = name; paintGender('#profileGenderRow', setupGender);
   $('#setupGate').classList.add('hidden');
-  presence(); go('home'); toast('Welcome, '+name);
+  presence(); go('home');
   startSearch();
 };
 $('#setupName').addEventListener('keydown', e=>{ if(e.key==='Enter') $('#continueBtn').click(); });
 $('#ageEnter').onclick = () => {
   store.set('ageVerified', true);
   $('#ageGate').classList.add('hidden');
-  if (setupOk()) { go('home'); toast('Welcome back to NoirChat'); }
+  if (setupOk()) { go('home'); }
   else showSetup();
 };
 $('#ageExit').onclick = () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px;font-weight:800">Sorry, this site is only for people who are 18+. You cannot enter.</p>'; };
@@ -151,6 +151,7 @@ $('#modeRow').onclick = e => {
   state.mode = b.dataset.mode;
   $$('#modeRow .mode').forEach(x => x.classList.toggle('active', x === b));
 };
+$('#filtersBtn').onclick = () => $('#prefsExtra').classList.toggle('hidden');
 $$('.lock-chip').forEach(c => c.onclick = () => {
   if (state.premium) return toast(c.dataset.lock + ' — Premium is active, it will apply to your match');
   toast(c.dataset.lock + ' is a Premium feature'); go('premium');
@@ -174,7 +175,8 @@ function connect() {
   es.addEventListener('peer-left', () => onPeerLeft());
   es.addEventListener('signal', e => onSignal(JSON.parse(e.data)));
   es.addEventListener('room-message', e => { const m = JSON.parse(e.data); if (m.room === state.room) addRoomMsg(m.from, m.text); });
-  es.addEventListener('room-presence', e => { const m = JSON.parse(e.data); if (m.room === state.room) $('#roomOnline').textContent = m.online + ' people in the room'; refreshRooms(); });
+  es.addEventListener('room-presence', e => { const m = JSON.parse(e.data); if (m.room === state.room) paintRoomOnline(m); refreshRooms(); });
+  es.addEventListener('room-system', e => { const m = JSON.parse(e.data); if (m.room === state.room) { addRoomMsg('', m.text); paintRoomOnline(m); } });
   es.addEventListener('premium-active', e => {
     state.premium = true; store.set('premium', true); renderPremiumState();
     toast('Premium is now active. Enjoy!', 6000);
@@ -185,7 +187,9 @@ function connect() {
 function presence() { api('/api/presence', { name: nick(), gender: state.gender }).catch(() => {}); }
 
 // ---------- Matchmaking ----------
+function setComposerVisible(v){ $('#mainComposer').classList.toggle('hidden', !v); if(!v) $('#typingLine').classList.add('hidden'); }
 function setChatIdle(title='Ready to chat', meta=null){
+  setComposerVisible(false);
   $('#peerName').textContent = title;
   $('#peerMeta').textContent = meta || ((nick()!=='Stranger'?nick():'You') + (state.gender ? ' · '+state.gender[0].toUpperCase()+state.gender.slice(1) : '') + ' · pick your match and say hello');
   $('#peerAvatar').innerHTML = icon('moon');
@@ -198,7 +202,7 @@ async function startSearch() {
   if (!ageOk()) return showAgeGate();
   if (!setupOk()) return showSetup();
   endCall(false);
-  state.peer = null; state.searching = true; state.searchStart = Date.now();
+  state.peer = null; state.searching = true; state.searchStart = Date.now(); setComposerVisible(false);
   const p = prefs();
   go('home');
   $('#peerName').textContent = 'Searching…';
@@ -233,6 +237,7 @@ function onMatched({ peer, shared, initiator }) {
   $('#searchingInline').classList.add('hidden');
   const ec2=$('#emptyChat'); if(ec2) ec2.classList.add('hidden');
   $('#messages').querySelectorAll('.msg').forEach(m=>m.remove());
+  setComposerVisible(true);
   $('#chatInput').disabled = false; $('#chatInput').placeholder='Type a message…';
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
   addMsg('You are matched! Say hello. Video opens only after both sides say yes.', 'sys');
@@ -244,7 +249,7 @@ function onMatched({ peer, shared, initiator }) {
 function onPeerLeft() {
   if (!state.peer) return;
   addMsg('The stranger left. Tap Next to find a new match.', 'sys');
-  state.peer = null; endCall(false);
+  state.peer = null; endCall(false); setComposerVisible(false);
   $('#chatInput').disabled = true; $('#chatInput').placeholder='Find a match to start chatting…';
   $('#nextBtn').innerHTML = 'Next ' + icon('skip');
 }
@@ -424,10 +429,15 @@ $('#maskSelect').onchange = applyMask;
 // ---------- Group rooms ----------
 function renderRooms(rooms) {
   $('#roomGrid').innerHTML = rooms.map(r => `
-    <button class="card room-card" data-room="${r.id}">
-      <div class="r-ico ${r.color || 'c-blue'}">${icon(r.icon || 'users', 'ic lg')}</div><h3>${esc(r.name)}</h3><p>${esc(r.topic)}</p>
+    <button class="room-row" data-room="${r.id}" data-icon="${r.icon || 'users'}" data-color="${r.color || 'c-blue'}">
+      <span class="r-ico ${r.color || 'c-blue'}">${icon(r.icon || 'users')}</span>
+      <span class="room-row-text"><b>${esc(r.name)}</b><small>${esc(r.topic)}</small></span>
       <span class="r-online">${r.online} online</span>
     </button>`).join('');
+}
+function paintRoomOnline(m){
+  const names = (m.members || []).filter(Boolean);
+  $('#roomOnline').textContent = m.online + (m.online === 1 ? ' person online' : ' people online') + (names.length ? ' · ' + names.join(', ') : '');
 }
 async function refreshRooms() {
   try { const r = await fetch('/api/rooms').then(x => x.json()); renderRooms(r.rooms); } catch {}
@@ -438,16 +448,19 @@ $('#roomGrid').onclick = async e => {
   const r = await api('/api/room/join', { room: b.dataset.room }).catch(err => toast(err.message));
   if (!r) return;
   state.room = b.dataset.room;
-  $('#roomTitle').textContent = b.querySelector('h3').textContent;
-  $('#roomOnline').textContent = r.online + ' people in the room';
+  $('#roomTitle').textContent = b.querySelector('b').textContent;
+  $('#roomAvatar').className = 'avatar ' + (b.dataset.color || 'c-blue');
+  $('#roomAvatar').innerHTML = icon(b.dataset.icon || 'users');
+  paintRoomOnline(r);
   $('#roomMessages').innerHTML = '';
-  addRoomMsg('', 'You joined the room. Be kind to everyone — report is one tap away.');
+  addRoomMsg('', 'You joined the group. Be kind to everyone.');
+  $('#roomsHome').classList.add('hidden');
   $('#roomChat').classList.remove('hidden');
-  $('#roomChat').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(()=>$('#roomInput').focus(),80);
 };
 $('#leaveRoom').onclick = async () => {
   await api('/api/room/leave').catch(() => {});
-  state.room = null; $('#roomChat').classList.add('hidden'); refreshRooms();
+  state.room = null; $('#roomChat').classList.add('hidden'); $('#roomsHome').classList.remove('hidden'); refreshRooms();
 };
 function addRoomMsg(from, text) {
   const d = document.createElement('div');

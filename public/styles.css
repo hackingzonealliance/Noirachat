@@ -329,3 +329,185 @@ main{max-width:920px;padding:12px 14px 28px}
   .toast{bottom:178px}
 }
 @media (max-width:760px){.chat-actions #voiceBtn{display:none}#peerMeta{max-width:128px}}
+
+/* ---- Slim compact premium (2026-12-25): chhota, saaf, phula hua nahi ---- */
+:root{--radius:16px;--shadow:0 4px 16px rgba(31,90,160,.07);--btn-edge:0 3px 0 var(--blue-dark);--btn-edge-soft:0 3px 0 #c3def3}
+body{padding-bottom:64px;font-size:14px}
+.ic{width:17px;height:17px}.ic.sm{width:14px;height:14px}.ic.lg{width:22px;height:22px}.ic.xl{width:30px;height:30px}
+.topbar{padding:6px 12px;gap:8px;min-height:46px}
+.brand{font-size:17px;gap:6px}.brand-mark{width:28px;height:28px;border-radius:8px;box-shadow:0 2px 0 var(--blue-dark)}
+.brand-mark .ic{width:16px;height:16px}
+.badge18.sm{font-size:9px;padding:1px 5px}
+.online-pill{padding:3px 9px;font-size:11.5px;border-width:1px;box-shadow:none;gap:5px}
+.dot{width:7px;height:7px}
+.topnav a{font-size:13px;padding:6px 10px}
+main{max-width:880px;padding:10px 12px 22px}
+.card{border-width:1px;border-radius:16px;padding:13px}
+.btn{padding:8px 14px;font-size:13.5px;border-radius:11px;border-width:1px;gap:6px}
+.btn.big{padding:11px 20px;font-size:15px;border-radius:12px}
+.section-title{font-size:22px;margin:14px 0 6px}
+main .muted{font-size:13.5px}
+.icon-btn{width:32px;height:32px;border-width:1px;box-shadow:none}
+.icon-btn .ic{width:16px;height:16px}
+.chat-wrap{max-width:800px;gap:7px;height:calc(100dvh - 82px);min-height:430px}
+.chat-head{padding:7px 9px;gap:8px;border-radius:14px}
+.peer{gap:8px}.avatar{width:34px;height:34px;font-size:15px;box-shadow:0 2px 0 var(--blue-dark)}
+.avatar .ic{width:19px;height:19px}
+#peerName{font-size:14.5px}#peerMeta{font-size:11.5px}
+.chat-actions{gap:5px}
+#nextBtn{padding:8px 13px;font-size:13.5px}
+.prefs-bar{padding:7px 8px;gap:6px;border-radius:14px}
+.prefs-top{gap:6px}
+.prefs-bar .mode{padding:0 4px;height:32px;font-size:13px;border-radius:10px;border-width:1px;box-shadow:none;gap:5px}
+.prefs-bar .mode.active{box-shadow:none}
+.prefs-top select{width:132px;padding:0 9px;height:32px;font-size:13px;border-radius:10px;border-width:1px}
+.scroll-chips{gap:5px;padding-bottom:0}
+.scroll-chips button{padding:0 10px;height:27px;font-size:12px;border-width:1px;box-shadow:none}
+.lock-chip{padding:0 9px;height:27px;font-size:11.5px;border-width:1px}
+.messages{padding:10px;border-width:1px;border-radius:16px;gap:7px}
+.empty-chat{padding:8px 6px;max-width:440px}
+.empty-chat .f-ico{width:44px;height:44px;border-radius:14px}
+.empty-chat h2{font-size:23px;margin:10px 0 5px}
+.empty-chat p{font-size:13.5px;line-height:1.45}
+.compact-points{margin-top:11px;gap:12px;font-size:12px}
+.tick{width:17px;height:17px}
+.searching-inline{padding:6px}
+.searching-inline h2{font-size:19px;margin-bottom:3px}
+.searching-inline p{font-size:12.5px;line-height:1.45}
+.small-radar{width:72px;height:72px;margin:0 auto 10px}
+.small-radar .ic.xl{width:28px;height:28px}
+.msg{padding:7px 11px;font-size:13.5px;border-radius:14px;line-height:1.42}
+.msg.them{border-width:1px}
+.typing{font-size:12px;padding-left:4px}
+.composer{padding:6px;border-radius:14px;gap:6px}
+.composer input{padding:0 11px;height:38px;font-size:14px;border-radius:11px;border-width:1px}
+.composer .btn{height:38px;padding:0 14px}
+.composer .icon-btn{width:38px;height:38px;border-radius:11px}
+.call-stage{border-radius:16px}
+.gate-card{padding:19px 18px;border-radius:19px;max-width:390px}
+.gate-card h1{font-size:24px;margin:7px 0 3px}
+.gate-card p{font-size:13.5px;line-height:1.5;margin-bottom:12px}
+.gate-logo{width:58px;height:58px;border-radius:17px;box-shadow:0 3px 0 var(--blue-dark)}
+.gate-logo .ic.xl{width:30px;height:30px}
+.sm-logo{width:50px;height:50px;border-radius:15px}
+.sm-logo .ic.xl{width:27px;height:27px}
+.setup-sub{margin-bottom:12px!important}
+.field{margin-bottom:11px}
+.field>span{font-size:11px;margin-bottom:6px}
+.username-row{gap:7px}
+.username-row input{font-size:15px;padding:0 12px;height:42px;border-radius:11px;border-width:1px}
+.dice-btn{width:42px;height:42px;border-radius:11px}
+.dice-btn .ic{width:21px;height:21px}
+.setup-hint{margin:-3px 0 10px;font-size:12px}
+.gender-row{gap:6px}
+.gender-row button{padding:0 3px;height:38px;font-size:13px;border-radius:11px;border-width:1px;box-shadow:none}
+.gender-row button.active{box-shadow:0 2px 0 var(--blue-dark)}
+.fine{font-size:12px;margin-top:8px;line-height:1.45}
+.feature-grid,.plan-grid,.room-grid{gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.feature{padding:15px 13px}.feature h3{font-size:17px;margin:9px 0 4px}.feature p{font-size:13px}
+.f-ico{width:52px;height:52px;border-radius:16px}
+.room-card{padding:15px 12px}
+.room-card .r-ico{width:48px;height:48px;border-radius:15px}
+.room-card h3{font-size:17px;margin:9px 0 3px}.room-card p{font-size:12.5px}
+.room-card .r-online{font-size:12px;margin-top:7px}
+.plan{padding:17px 14px}.plan h3{font-size:16px}.plan .price{font-size:31px;margin:8px 0 1px}.plan .per{font-size:12.5px;margin-bottom:13px}
+.perk-list{gap:8px;font-size:13.5px;margin-top:9px}
+.card h3{font-size:16px}
+.watch-card{padding:13px}.watch-row{gap:7px;margin-bottom:10px}
+.watch-row input{padding:0 11px;height:38px;font-size:13.5px;border-radius:11px;border-width:1px}
+.yt-frame{border-radius:13px}
+.profile-row{gap:13px}
+.big-avatar{width:56px;height:56px;font-size:25px}.big-avatar .ic{width:30px;height:30px}
+.check{margin:9px 0;font-size:13.5px;gap:8px}.check input{width:17px;height:17px}
+.friend-row{padding:8px 0;gap:9px}
+.chips{gap:6px}.chips button{padding:6px 11px;font-size:12.5px;border-width:1px;box-shadow:none}
+.chips button .ic{width:17px;height:17px;vertical-align:-4px}
+select,input[type="password"],input:not([type]),#nickInput,#adminKey{padding:9px 11px;font-size:14px;border-radius:11px;border-width:1px}
+.toast{bottom:76px;padding:10px 16px;border-radius:12px;font-size:13px}
+@media (max-width:760px){
+  body{padding-bottom:66px}
+  main{padding:7px 8px 14px}
+  .topbar{padding:5px 9px;min-height:44px}
+  .chat-wrap{height:calc(100dvh - 118px);min-height:400px;gap:6px}
+  .chat-actions .icon-btn{width:30px;height:30px}
+  .avatar{width:32px;height:32px}
+  #peerName{font-size:14px}#peerMeta{max-width:104px;font-size:11px}
+  #nextBtn{padding:7px 11px;font-size:13px}
+  .prefs-top select{width:104px}
+  .prefs-bar .mode{font-size:12.5px}
+  .bottomnav{left:8px;right:8px;bottom:calc(7px + env(safe-area-inset-bottom));padding:5px 6px;border-radius:18px;border-width:1px}
+  .bottomnav a{padding:4px 9px;border-radius:12px;gap:1px}
+  .bottomnav a .ic{width:18px;height:18px}
+  .bottomnav a span{font-size:9.5px}
+  .nav-start{width:44px;height:44px;box-shadow:0 3px 0 var(--blue-dark)}
+  .nav-start .ic{width:18px;height:18px}
+  .gate-card{padding:17px 15px}
+  .room-grid{grid-template-columns:repeat(2,1fr)}
+  .plan-grid{grid-template-columns:1fr}
+  .toast{bottom:82px}
+}
+
+/* ---- Ekdam minimal (2026-12-25): jo zaroori nahi, vo nahi ---- */
+body{background:#f4f8fc}
+.topbar{background:rgba(244,248,252,.92);backdrop-filter:blur(10px);min-height:42px;padding:5px 12px}
+.brand{font-size:16px}.brand-mark{width:26px;height:26px;border-radius:7px}
+.online-pill{background:transparent;border:0;padding:2px 2px;font-size:11.5px}
+.card{box-shadow:none;border-color:#e2edf6}
+.chat-head,.prefs-bar{background:transparent;border:0;padding:2px 0}
+.chat-wrap{gap:8px}
+.avatar{box-shadow:none}
+.prefs-bar .mode{background:#fff}
+.prefs-bar .mode.active{background:#e8f1fe}
+#filtersBtn{width:32px;height:32px;border-radius:10px;background:#fff;flex:none}
+.messages{background:transparent;border:0;box-shadow:none;padding:6px 2px}
+.msg.them{background:#fff}
+.empty-chat .f-ico{width:40px;height:40px;border-radius:12px;box-shadow:none}
+.empty-chat h2{font-size:21px}
+.compact-points{display:none}
+.searching-inline h2{font-size:17px}
+.small-radar{width:60px;height:60px}
+.composer{background:#fff;border:1px solid #e2edf6;box-shadow:none}
+.composer input{border:0;background:transparent}
+.composer input:focus{border:0}
+.composer .icon-btn{border:0;background:transparent}
+.section-title{font-size:20px;margin:10px 0 8px}
+/* Rooms = saaf list, bade card nahi */
+.room-list{display:flex;flex-direction:column;background:#fff;border:1px solid #e2edf6;border-radius:16px;overflow:hidden}
+.room-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#fff;border:0;
+  border-bottom:1px solid #edf3f9;padding:11px 13px;cursor:pointer;font-family:inherit;color:var(--text)}
+.room-row:last-child{border-bottom:0}
+.room-row:hover{background:#f6fafe}
+.room-row .r-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:none}
+.room-row .r-ico .ic{width:19px;height:19px}
+.room-row-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.room-row-text b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-row-text small{color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-row .r-online{color:var(--green);font-weight:800;font-size:11.5px;flex:none}
+/* Group chat = asal group chat */
+.group-chat{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 82px);min-height:430px}
+.group-head{display:flex;align-items:center;gap:9px;padding:2px 0}
+.group-head .avatar{width:36px;height:36px}
+#roomTitle{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roomOnline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-msgs{flex:1;min-height:0}
+.msg .from{font-size:11px}
+.gate-card{box-shadow:0 12px 34px rgba(31,90,160,.14)}
+.gate-logo{width:48px;height:48px;border-radius:14px;box-shadow:none}
+.sm-logo{width:44px;height:44px}
+.setup-hint{display:none}
+.plan .pop-tag{box-shadow:none}
+.f-ico,.c-orange,.c-blue,.c-purple,.c-green,.c-pink,.c-yellow{box-shadow:none}
+@media (max-width:760px){
+  body{padding-bottom:58px}
+  .chat-wrap,.group-chat{height:calc(100dvh - 108px);min-height:390px}
+  .bottomnav{left:0;right:0;bottom:0;border:0;border-top:1px solid #e2edf6;border-radius:0;
+    padding:5px 8px calc(5px + env(safe-area-inset-bottom));box-shadow:none;background:rgba(255,255,255,.96)}
+  .nav-start{width:40px;height:40px;box-shadow:none}
+  .toast{bottom:70px}
+}
+#chatInput,#roomInput{border:0!important;background:transparent}
+.avatar.c-orange{background:#ff8a3d}.avatar.c-blue{background:var(--blue)}.avatar.c-purple{background:#7c5cf0}
+.avatar.c-green{background:#12b886}.avatar.c-pink{background:#f0518a}.avatar.c-yellow{background:#f5b921}
+.msg{font-size:13px}
+.characters{width:148px;height:84px;display:block;margin:0 auto}
+.characters.big{width:176px;height:100px}

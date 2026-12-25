@@ -35,6 +35,17 @@ function broadcastOnline() {
   const n = clients.size;
   for (const id of clients.keys()) send(id, 'online', { count: n });
 }
+function roomMembers(set){ return [...set].map(m => (clients.get(m)||{}).name || 'Stranger'); }
+function leaveRooms(id, notify=true){
+  const name = (clients.get(id)||{}).name || 'Stranger';
+  for (const [rid, s] of groupRooms) if (s.delete(id)) {
+    for (const m of s) {
+      send(m, 'room-presence', { room: rid, online: s.size, members: roomMembers(s) });
+      if (notify) send(m, 'room-system', { room: rid, text: name + ' left the group', online: s.size, members: roomMembers(s) });
+    }
+  }
+  const c = clients.get(id); if (c) c.room = null;
+}
 function roomCounts() {
   return ROOMS.map(r => ({ ...r, online: groupRooms.get(r.id).size }));
 }
@@ -160,7 +171,7 @@ const server = http.createServer(async (req, res) => {
         const cc = clients.get(id);
         if (cc && !cc.res) {
           clients.delete(id); removeFromQueue(id); leavePair(id);
-          for (const s of groupRooms.values()) s.delete(id);
+          leaveRooms(id);
           broadcastOnline();
         }
       }, 8000);
@@ -206,14 +217,18 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/room/join') {
       const set = groupRooms.get(body.room);
       if (!set) return json(res, 404, { error: 'room nahi mila' });
-      for (const s of groupRooms.values()) s.delete(id);
+      const already = set.has(id);
+      leaveRooms(id, false);
       set.add(id);
       const c = clients.get(id) || {}; c.room = body.room; clients.set(id, c);
-      for (const m of set) send(m, 'room-presence', { room: body.room, online: set.size });
-      return json(res, 200, { ok: true, online: set.size });
+      for (const m of set) {
+        send(m, 'room-presence', { room: body.room, online: set.size, members: roomMembers(set) });
+        if (m !== id && !already) send(m, 'room-system', { room: body.room, text: (c.name || 'Stranger') + ' joined the group', online: set.size, members: roomMembers(set) });
+      }
+      return json(res, 200, { ok: true, online: set.size, members: roomMembers(set) });
     }
     if (p === '/api/room/leave') {
-      for (const [rid, s] of groupRooms) if (s.delete(id)) for (const m of s) send(m, 'room-presence', { room: rid, online: s.size });
+      leaveRooms(id);
       return json(res, 200, { ok: true });
     }
     if (p === '/api/room/send') {
