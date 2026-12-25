@@ -1,68 +1,178 @@
-# NoirChat — Random Chat, Next Level (18+)
+# Omegle 2.0
 
-Text + voice + video random chat. Interest, language aur mood match. Group rooms,
-watch-together, voice mask, dost list, premium (CCPayment). **AI bilkul nahi** —
-sawaal taiyaar list se aate hain. Halki site: zero dependency, sirf Node.js.
+Omegle 2.0 is a modern anonymous one-to-one chat application for spontaneous conversations with strangers. It supports both text and peer-to-peer video chat, interest-aware matchmaking, live presence information, and instant skip or disconnect controls.
 
-## Chalana
+The project recreates the core random-chat experience with a responsive interface and a single server-authoritative matchmaking system.
+
+## Features
+
+- Anonymous one-to-one text and video conversations
+- Separate matchmaking queues for text and video users
+- Optional interest-based matching
+- Instant search, cancel, skip, end, and reconnect flows
+- WebRTC video and audio communication
+- Socket.IO signaling and text-message delivery
+- ICE candidate queuing for reliable WebRTC negotiation
+- Camera, microphone, and mobile camera-switch controls
+- Live typing indicators and partner media status
+- Live online, waiting, and active-conversation statistics
+- Local camera preview and connection feedback
+- Responsive layouts for desktop, tablet, and mobile
+- Accessible controls, keyboard messaging, and reduced-motion support
+- Server-side session validation and message rate limiting
+- No account, profile, or persistent conversation history
+
+## Technology
+
+- Node.js
+- Express
+- EJS
+- Socket.IO
+- WebRTC
+- HTML, CSS, and browser JavaScript
+
+MongoDB is not required. Matchmaking and active sessions are intentionally held in memory by the running Node.js server.
+
+## Getting Started
+
+### Requirements
+
+- Node.js 18 or newer
+- npm
+- A modern browser with WebRTC support
+
+### Installation
 
 ```bash
-node server.js          # http://localhost:4173
-node test-two-tab.js    # do user match + chat test (server chalu rakho)
-node screenshot.js      # ui-check/ me screenshots (server chalu rakho)
+npm install
 ```
 
-## Kya-kya hai
+### Start the application
 
-- **Flow:** Age gate (18+ Yes/No, DOB nahi) → username (khud likho ya dice se random) + gender → Continue dabate hi seedha main chatting page, match search shuru. Lambi landing nahi hai. Rooms/Watch/Premium/Profile nav se milte hain.
-- **Matchmaking:** mode (text/voice/video) + language + mood + interests; queue wala asal logic.
-- **Chat:** real-time (SSE), typing indicator, sawaal button, dost add, report/block ek tap, Next.
-- **Voice/Video:** WebRTC asal code — dono ki haa ke baad hi khulta hai, mute/camera band,
-  voice mask, blur option, recording/screenshot chetaavni.
-- **Group rooms:** 6 topic rooms, room chat, online count.
-- **Watch Together:** YouTube link, play/pause/seek dost ke saath sync.
-- **Premium:** Weekly $4.99 / Monthly $9.99 / Yearly $49.99 — CCPayment hosted checkout.
-  Gender/sheher filter, HD video, robot mask premium gate me hain.
-- **Admin:** `/#/admin` — reports list + ban (ADMIN_KEY chahiye).
-- **UI:** cool white theme (reference style: halka neela-safed, bada bold font, neela button gehri kinari ke saath, safed gol card), saara text English, emoji ki jagah SVG icon, mobile bottom nav, desktop top nav.
+```bash
+npm start
+```
 
-## CCPayment keys kahan daalni hain
+Open:
 
-Render dashboard → service → Environment me ye daalo (`.env.example` dekho):
+```text
+http://localhost:8080
+```
 
-| Variable | Kya hai |
-|---|---|
-| `CCPAYMENT_APP_ID` | console.ccpayment.com se App ID |
-| `CCPAYMENT_APP_SECRET` | App Secret (server par hi rehta hai, browser me kabhi nahi) |
-| `CCPAYMENT_WEBHOOK_SECRET` | Webhook signature jaanch ke liye |
-| `SITE_URL` | Site ka public URL, jaise `https://noirchat.onrender.com` |
-| `ADMIN_KEY` | Khud ka rakha hua admin password |
+For automatic restarts during development:
 
-CCPayment dashboard me webhook URL set karo: `https://TUMHARA-DOMAIN/api/ccpayment/webhook`
+```bash
+npm run dev
+```
 
-Bina keys ke site poori chalti hai, bas Premium checkout par saaf
-"payment setup pending" dikhta hai — nakli success kabhi nahi.
+## Environment Configuration
 
-## Render par host — GitHub se auto deploy
+Create a `.env` file based on `.env.example`.
 
-**Rule (Cybrion, 2026-12-25): abse har change GitHub par push hoga, Render wahi se
-auto deploy karega.** Repo: https://github.com/hackingzonealliance/Noirachat
-Render service `noirchat` (https://noirchat.onrender.com) isi repo ki `main`
-branch se judi hai, auto-deploy ON hai. Secret/env/keys kabhi repo me mat daalo —
-vo sirf Render Environment me rehte hain.
+```env
+PORT=8080
+NODE_ENV=development
+TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
+TURN_USERNAME=replace-me
+TURN_CREDENTIAL=replace-me
+```
 
-Nayi Web Service banana ho to (BuildxClone/Bot Crush wali service ko haath mat lagana):
+The TURN settings are optional for local development but strongly recommended in production. STUN-only WebRTC connections can fail when users are behind restrictive NATs, corporate networks, or firewalls.
 
-- Runtime: Node · Build command: *(khaali)* · Start command: `node server.js`
-- `PORT` Render khud deta hai. Upar wale env variables daal do.
-- Free tier par site so jaati hai (pehla khulna dheema) aur ek hi instance chalta hai —
-  matchmaking/rooms memory me hain, isliye abhi **1 instance** hi rakho.
-  Zyada users aayein to Redis + database wala version banana hoga.
+Camera and microphone access require either:
 
-## Aage ke kadam (Cybrion ke tap)
+- `localhost` during development, or
+- HTTPS in production.
 
-1. CCPayment account + keys (upar wale env).
-2. Apna domain jodo, `SITE_URL` update karo.
-3. `ADMIN_KEY` set karke reports dekhna shuru karo.
-4. Asli age-verification service (abhi sirf 18+ Yes/No self-confirm hai) — 18+ site ke liye zaroori.
-5. Terms/Privacy page aur kanooni salah — khaas karke India ke rules par.
+## How Matchmaking Works
+
+1. A user chooses text or video chat and optionally enters interests.
+2. The browser joins the corresponding Socket.IO matchmaking queue.
+3. The server selects another available user in the same chat mode.
+4. Shared interests are preferred when possible.
+5. The server creates a private conversation session.
+6. Text messages are safely relayed through Socket.IO.
+7. Video users exchange WebRTC offers, answers, and ICE candidates through the validated session.
+8. Skipping or disconnecting destroys the old session and cleans up both users.
+
+The server—not the browser—is responsible for deciding who is paired and where signaling messages are sent. This prevents self-matching, stale sessions, and unauthorized cross-session signaling.
+
+## Project Structure
+
+```text
+Omegle-2.0/
+├── app.js                       # Express and Socket.IO application
+├── server.js                    # Backwards-compatible server entry
+├── Assets/
+│   ├── css/
+│   │   └── app.css              # Responsive application design
+│   ├── img/
+│   └── js/
+│       ├── home.js              # Landing page and interests
+│       └── chat.js              # Chat, media, and WebRTC client
+├── Server/
+│   ├── routes/router.js         # Page routes
+│   └── services/render.js       # EJS rendering
+├── views/
+│   ├── home.ejs
+│   ├── chat.ejs
+│   ├── index.ejs
+│   ├── text_chat.ejs
+│   └── video_chat.ejs
+├── test/
+│   └── realtime.test.js         # Two-client integration tests
+├── .env.example
+└── package.json
+```
+
+## Validation
+
+Check the server and browser scripts:
+
+```bash
+npm run build
+```
+
+Run the real-time integration tests:
+
+```bash
+npm test
+```
+
+The tests create multiple Socket.IO clients and verify:
+
+- Compatible users are paired
+- Text and video queues remain separate
+- Interests are matched correctly
+- WebRTC signaling is relayed only within a session
+- Text messages reach the correct stranger
+- Skip and disconnect flows clean up sessions
+
+## Production Deployment
+
+Omegle 2.0 requires a persistent Node.js host with WebSocket support. Configure the host to:
+
+- Run `npm start`
+- Forward WebSocket upgrade requests
+- Use HTTPS
+- Provide TURN credentials
+- Use sticky sessions or a shared Socket.IO adapter when running multiple instances
+
+The current in-memory queue is designed for one server process. Horizontal scaling requires a shared adapter such as Redis and shared session coordination.
+
+## Privacy and Safety
+
+The application does not store messages or create public profiles. Conversations are anonymous, but anonymity does not guarantee that another person is trustworthy.
+
+Users should:
+
+- Be at least 18 years old
+- Never share passwords, addresses, financial information, or other sensitive details
+- Leave immediately when a conversation feels unsafe
+- Avoid moving conversations to other platforms under pressure
+
+For a public deployment, add active moderation, reporting, abuse prevention, rate limits, legal policies, and appropriate content-safety systems before accepting real users.
+
+## License
+
+This project is an independent educational rebuild of an anonymous random-chat concept. Review the project license and applicable local laws before public or commercial deployment.

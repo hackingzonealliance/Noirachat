@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090d">
+  <meta name="description" content="Meet someone new in a private, anonymous one-to-one conversation.">
+  <title>Omegle 2.0 — Talk to someone new</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/js/home.js" defer></script>
+</head>
+<body class="home-page">
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Omegle 2.0 home">
+      <span class="brand-symbol" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-copy">
+        <strong>omegle</strong>
+        <small>two point zero</small>
+      </span>
+    </a>
+    <div class="live-status" aria-label="People online">
+      <span class="live-dot"></span>
+      <span><strong data-online-count>—</strong> online now</span>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <section class="hero-copy">
+      <p class="overline"><span></span> Anonymous. Instant. Human.</p>
+      <h1>Someone new is<br><em>one hello away.</em></h1>
+      <p class="hero-lead">Step outside your feed and into a real conversation. No profiles, no followers—just two people, picked at random.</p>
+
+      <div class="trust-row" aria-label="Platform features">
+        <div class="trust-item"><i>01</i><span><strong>Private by design</strong><small>No public profiles</small></span></div>
+        <div class="trust-item"><i>02</i><span><strong>Leave anytime</strong><small>You control every chat</small></span></div>
+        <div class="trust-item"><i>03</i><span><strong>Interest matching</strong><small>Find common ground</small></span></div>
+      </div>
+    </section>
+
+    <section class="start-card" aria-labelledby="start-title">
+      <div class="card-glow" aria-hidden="true"></div>
+      <div class="card-heading">
+        <span class="step-label">Start a conversation</span>
+        <h2 id="start-title">What are you into?</h2>
+        <p>Add up to five interests. We’ll use them to find a better match when possible.</p>
+      </div>
+
+      <div class="interest-field" id="interestField">
+        <div class="interest-chips" id="interestChips"></div>
+        <input id="interestInput" type="text" maxlength="28" autocomplete="off" placeholder="Music, films, travel…" aria-label="Add an interest">
+        <button id="addInterest" class="add-interest" type="button" aria-label="Add interest">+</button>
+      </div>
+      <p class="field-note"><span id="interestCount">0</span>/5 interests · Press Enter to add</p>
+
+      <label class="age-check">
+        <input id="ageConsent" type="checkbox">
+        <span class="check-ui" aria-hidden="true"></span>
+        <span>I confirm I’m 18+ and agree to keep conversations respectful.</span>
+      </label>
+
+      <div class="chat-choices">
+        <button class="choice-button choice-text" type="button" data-chat-route="/text_chat" disabled>
+          <span class="choice-icon" aria-hidden="true">Aa</span>
+          <span><strong>Text chat</strong><small>Keep it simple</small></span>
+          <i aria-hidden="true">↗</i>
+        </button>
+        <button class="choice-button choice-video" type="button" data-chat-route="/video_chat" disabled>
+          <span class="choice-icon camera-glyph" aria-hidden="true"></span>
+          <span><strong>Video chat</strong><small>Talk face to face</small></span>
+          <i aria-hidden="true">↗</i>
+        </button>
+      </div>
+
+      <p class="safety-note"><span aria-hidden="true">●</span> Never share personal details. Leave immediately if a chat feels wrong.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>Built for spontaneous conversation.</span>
+    <nav aria-label="Safety links"><a href="#safety">Safety</a><a href="#guidelines">Guidelines</a><a href="#privacy">Privacy</a></nav>
+  </footer>
+</body>
+</html>

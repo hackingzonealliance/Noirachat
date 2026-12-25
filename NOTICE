@@ -1,0 +1,2 @@
+Based on Omegle 2.0 by Ashwani2529 (https://github.com/ashwani2529/omegle-2.0), licensed under Apache License 2.0. See LICENSE.
+Modified: routes fixed to the maintained home/chat views; dead legacy code removed.

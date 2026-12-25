@@ -1,1 +1,26 @@
-{"description":"NoirChat — 18+ random chat (text, voice, video, rooms, watch together, premium via CCPayment). Zero dependencies.","engines":{"node":">=18"},"main":"server.js","name":"noirchat","scripts":{"start":"node server.js","test":"node test-two-tab.js"},"version":"1.0.0"}
+{
+  "name": "noirchat",
+  "version": "1.0.0",
+  "description": "A polished anonymous one-to-one text and WebRTC video chat experience.",
+  "main": "app.js",
+  "scripts": {
+    "build": "node --check app.js && node --check Assets/js/home.js && node --check Assets/js/chat.js",
+    "test": "node --test test/realtime.test.js",
+    "start": "node app.js",
+    "dev": "node --watch app.js"
+  },
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "ejs": "^6.0.1",
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.3"
+  },
+  "overrides": {
+    "ws": "^8.21.1"
+  }
+}
