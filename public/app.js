@@ -239,8 +239,7 @@ async function startSearch() {
   clearInterval(state.searchTimerInt);
   state.searchTimerInt = setInterval(() => $('#searchTimer').textContent = Math.floor((Date.now() - state.searchStart) / 1000) + 's', 500);
   try {
-    const r = await api('/api/queue/join', { prefs: p });
-    $('#waitCount').textContent = Math.max(0, r.waiting - 1);
+    await api('/api/queue/join', { prefs: p });
   } catch (e) { toast(e.message); state.searching = false; clearInterval(state.searchTimerInt); setChatIdle(); }
 }
 async function cancelSearch(){
