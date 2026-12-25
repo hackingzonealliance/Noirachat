@@ -11,19 +11,21 @@ if (!clientId) { clientId = 'u' + Math.random().toString(36).slice(2, 10) + Date
 
 const INTERESTS = ['Anime','Manhwa','Gaming','Music','Movies','Cricket','Tech','Shayari','Travel','Food','Fitness','Books','Comedy','Dance','Photography','Business'];
 const QUESTIONS = [
-  'Zindagi me sabse ajeeb khana kya khaya hai? 🍜','Agar ek din ke liye gayab ho sakte to kahan jaate? 🌍',
-  'Tumhara sabse bada sapna kya hai? ✨','Bachpan ki sabse mazedaar yaad? 🧒','Ek gaana jo hamesha mood theek kar de? 🎵',
-  'Pahad ya samundar — kyu? 🏔️','Agar lottery lag jaye to pehla kaam kya karoge? 💰','Sabse achhi film jo tumne dekhi? 🎬',
-  'Chai ya coffee — aur kitni baar din me? ☕','Ek superpower mile to kaun si loge? 🦸','Tumhare sheher ki sabse khaas cheez? 🏙️',
-  'Raat ko jaagne wale ho ya subah jaldi uthne wale? 🌙','Sabse zyada hasi kab aayi thi? 😂','Ek jagah jahan zaroor jaana hai? ✈️',
-  'Phone bina ek din reh sakte ho? 📱','Tumhara hidden talent kya hai? 🎭',
+  'What is the strangest food you have ever eaten?','If you could disappear for a day, where would you go?',
+  'What is your biggest dream?','What is your funniest childhood memory?','Which song always fixes your mood?',
+  'Mountains or the sea — and why?','If you won the lottery, what is the first thing you would do?','What is the best film you have ever seen?',
+  'Tea or coffee — and how many cups a day?','If you got one superpower, which one would you pick?','What is the best thing about your city?',
+  'Are you a night owl or an early bird?','When did you laugh the hardest?','Name one place you must visit someday.',
+  'Could you survive a day without your phone?','What is your hidden talent?',
 ];
-const AVATARS = ['🌙','🦊','🐼','🦁','🐯','🦄','🐸','🦉','🐺','🦋'];
+const AVATARS = ['moon','star','bolt','heart','crown','smile','music','gamepad','spark','globe'];
 const PLANS = [
-  { key:'weekly', name:'Weekly', price:'$4.99', per:'7 din ke liye' },
-  { key:'monthly', name:'Monthly', price:'$9.99', per:'30 din ke liye', pop:true },
-  { key:'yearly', name:'Yearly', price:'$49.99', per:'365 din ke liye' },
+  { key:'weekly', name:'Weekly', price:'$4.99', per:'for 7 days' },
+  { key:'monthly', name:'Monthly', price:'$9.99', per:'for 30 days', pop:true },
+  { key:'yearly', name:'Yearly', price:'$49.99', per:'for 365 days' },
 ];
+const icon = (name, cls = 'ic') => `<svg class="${cls}"><use href="#i-${name}"/></svg>`;
+const avatarIcon = a => icon(AVATARS.includes(a) ? a : 'moon');
 
 const state = {
   mode: 'text', mood: 'any', interests: new Set(store.get('interests', [])),
@@ -39,7 +41,7 @@ function toast(msg, ms = 3400) {
 async function api(path, body = {}) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: clientId, ...body }) });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.message || data.error || 'Kuch gadbad hui'), { data, status: r.status });
+  if (!r.ok) throw Object.assign(new Error(data.message || data.error || 'Something went wrong'), { data, status: r.status });
   return data;
 }
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -54,23 +56,15 @@ function beep() {
 function ageOk() { return store.get('ageVerified', false) === true; }
 function showAgeGate() { $('#ageGate').classList.remove('hidden'); }
 $('#ageEnter').onclick = () => {
-  const dob = $('#dobInput').value, err = $('#ageError');
-  const fail = m => { err.textContent = m; err.classList.remove('hidden'); };
-  if (!dob) return fail('Pehle apni janam tareekh daalo.');
-  const age = (Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000);
-  if (age < 18) return fail('Sorry, ye site sirf 18+ ke liye hai. Tum andar nahi aa sakte.');
-  if (!$('#ageConfirm').checked) return fail('Upar wala confirm wala box tick karo.');
   store.set('ageVerified', true);
   $('#ageGate').classList.add('hidden');
-  toast('Welcome to NoirChat 🌙');
+  toast('Welcome to NoirChat');
 };
-$('#ageExit').onclick = () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px">Thik hai, phir milenge. 👋</p>'; };
+$('#ageExit').onclick = () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px;font-weight:800">Sorry, this site is only for people who are 18+. You cannot enter.</p>'; };
 $('#resetAge').onclick = () => { store.set('ageVerified', false); showAgeGate(); };
 
-// ---------- Theme ----------
-function setTheme(t) { document.documentElement.dataset.theme = t; store.set('theme', t); $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙'; }
-setTheme(store.get('theme', 'dark'));
-$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+// ---------- Theme: cool white, fixed ----------
+document.documentElement.dataset.theme = 'light';
 
 // ---------- Router ----------
 const VIEWS = ['home','searching','chat','rooms','watch','premium','profile','admin'];
@@ -89,25 +83,25 @@ window.addEventListener('hashchange', route);
 // ---------- Profile ----------
 const nick = () => store.get('nick', 'Stranger');
 $('#nickInput').value = nick();
-$('#nickInput').onchange = e => { store.set('nick', e.target.value.trim() || 'Stranger'); presence(); toast('Naam save ho gaya'); };
-$('#avatarChips').innerHTML = AVATARS.map(a => `<button data-av="${a}" class="${store.get('avatar','🌙')===a?'active':''}">${a}</button>`).join('');
-$('#myAvatar').textContent = store.get('avatar', '🌙');
+$('#nickInput').onchange = e => { store.set('nick', e.target.value.trim() || 'Stranger'); presence(); toast('Name saved'); };
+$('#avatarChips').innerHTML = AVATARS.map(a => `<button data-av="${a}" class="${store.get('avatar','moon')===a?'active':''}" title="${a}">${icon(a)}</button>`).join('');
+$('#myAvatar').innerHTML = avatarIcon(store.get('avatar', 'moon'));
 $('#avatarChips').onclick = e => {
   const b = e.target.closest('[data-av]'); if (!b) return;
-  store.set('avatar', b.dataset.av); $('#myAvatar').textContent = b.dataset.av;
+  store.set('avatar', b.dataset.av); $('#myAvatar').innerHTML = avatarIcon(b.dataset.av);
   $$('#avatarChips button').forEach(x => x.classList.toggle('active', x === b));
 };
 function renderFriends() {
   $('#friendList').innerHTML = state.friends.length
-    ? state.friends.map((f, i) => `<div class="friend-row"><div class="avatar">${esc(f.avatar || '🌙')}</div><b class="grow">${esc(f.name)}</b><span class="muted small">${esc(f.meta || '')}</span><button class="btn ghost" data-unfriend="${i}">Hatao</button></div>`).join('')
-    : '<p class="muted">Abhi koi dost nahi. Chat me 🤝 dabakar add karo.</p>';
+    ? state.friends.map((f, i) => `<div class="friend-row"><div class="avatar">${avatarIcon(f.avatar)}</div><b class="grow">${esc(f.name)}</b><span class="muted small">${esc(f.meta || '')}</span><button class="btn ghost" data-unfriend="${i}">Remove</button></div>`).join('')
+    : '<p class="muted">No friends yet. Tap the friends icon during a chat to add someone.</p>';
 }
 $('#friendList').onclick = e => {
   const b = e.target.closest('[data-unfriend]'); if (!b) return;
   state.friends.splice(+b.dataset.unfriend, 1); store.set('friends', state.friends); renderFriends();
 };
 function renderPremiumState() {
-  $('#premiumState').textContent = state.premium ? '★ Premium active hai. Saare filters khule hain.' : 'Free plan chal raha hai.';
+  $('#premiumState').textContent = state.premium ? 'Premium is active. Every filter is unlocked.' : 'You are on the free plan.';
 }
 renderFriends(); renderPremiumState();
 
@@ -129,8 +123,8 @@ $('#modeRow').onclick = e => {
   $$('#modeRow .mode').forEach(x => x.classList.toggle('active', x === b));
 };
 $$('.lock-chip').forEach(c => c.onclick = () => {
-  if (state.premium) return toast(c.dataset.lock + ' — Premium active hai, match me lagega ★');
-  toast('🔒 ' + c.dataset.lock + ' Premium me milta hai'); go('premium');
+  if (state.premium) return toast(c.dataset.lock + ' — Premium is active, it will apply to your match');
+  toast(c.dataset.lock + ' is a Premium feature'); go('premium');
 });
 function prefs() {
   return { mode: state.mode, language: $('#langSelect').value, mood: state.mood, interests: [...state.interests] };
@@ -151,13 +145,13 @@ function connect() {
   es.addEventListener('peer-left', () => onPeerLeft());
   es.addEventListener('signal', e => onSignal(JSON.parse(e.data)));
   es.addEventListener('room-message', e => { const m = JSON.parse(e.data); if (m.room === state.room) addRoomMsg(m.from, m.text); });
-  es.addEventListener('room-presence', e => { const m = JSON.parse(e.data); if (m.room === state.room) $('#roomOnline').textContent = m.online + ' log room me'; refreshRooms(); });
+  es.addEventListener('room-presence', e => { const m = JSON.parse(e.data); if (m.room === state.room) $('#roomOnline').textContent = m.online + ' people in the room'; refreshRooms(); });
   es.addEventListener('premium-active', e => {
     state.premium = true; store.set('premium', true); renderPremiumState();
-    toast('★ Premium active ho gaya! Badhai ho bhai 🎉', 6000);
+    toast('Premium is now active. Enjoy!', 6000);
   });
-  es.addEventListener('banned', () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px">Tumhe rules todne par ban kar diya gaya hai. 🚫</p>'; });
-  es.onerror = () => { /* EventSource khud reconnect karta hai */ };
+  es.addEventListener('banned', () => { document.body.innerHTML = '<p style="text-align:center;padding:60px 20px;font-size:18px;font-weight:800">You have been banned for breaking the rules.</p>'; });
+  es.onerror = () => { /* EventSource reconnects on its own */ };
 }
 function presence() { api('/api/presence', { name: nick() }).catch(() => {}); }
 
@@ -167,7 +161,7 @@ async function startSearch() {
   endCall(false);
   state.searching = true; state.searchStart = Date.now();
   const p = prefs();
-  $('#searchPrefs').textContent = `${p.mode === 'text' ? '💬 Text' : p.mode === 'voice' ? '🎙️ Voice' : '📹 Video'} · ${p.language} · mood: ${p.mood}` +
+  $('#searchPrefs').textContent = `${p.mode === 'text' ? 'Text' : p.mode === 'voice' ? 'Voice' : 'Video'} · ${p.language} · mood: ${p.mood}` +
     (p.interests.length ? ' · ' + p.interests.join(', ') : '');
   go('searching');
   clearInterval(state.searchTimerInt);
@@ -189,18 +183,18 @@ function onMatched({ peer, shared, initiator }) {
   state.peer = peer; state.initiator = initiator;
   $('#peerName').textContent = peer.name || 'Stranger';
   $('#peerAvatar').textContent = (peer.name || 'S').slice(0, 1).toUpperCase();
-  $('#peerMeta').textContent = [peer.language, peer.mood !== 'any' ? peer.mood : null].filter(Boolean).join(' · ') +
+  $('#peerMeta').textContent = [peer.language ? peer.language[0].toUpperCase() + peer.language.slice(1) : null, peer.mood !== 'any' ? peer.mood : null].filter(Boolean).join(' · ') +
     (shared && shared.length ? ' · common: ' + shared.join(', ') : '');
   $('#messages').innerHTML = '';
-  addMsg('Match mil gaya! 👋 Baat shuru karo. Video dono ki haa ke baad hi khulega.', 'sys');
-  if (shared && shared.length) addMsg('Dono ko pasand hai: ' + shared.join(', ') + ' — yahi se baat shuru karo!', 'sys');
+  addMsg('You are matched! Say hello. Video opens only after both sides say yes.', 'sys');
+  if (shared && shared.length) addMsg('You both like: ' + shared.join(', ') + ' — start from there!', 'sys');
   go('chat'); beep();
   if (state.mode === 'video') setTimeout(() => requestCall('video'), 600);
   if (state.mode === 'voice') setTimeout(() => requestCall('voice'), 600);
 }
 function onPeerLeft() {
   if (!state.peer) return;
-  addMsg('Stranger chala gaya. Next dabakar naya match dhundo.', 'sys');
+  addMsg('The stranger left. Tap Next to find a new match.', 'sys');
   state.peer = null; endCall(false);
 }
 $('#nextBtn').onclick = async () => { await api('/api/queue/leave').catch(() => {}); state.peer = null; startSearch(); };
@@ -213,7 +207,7 @@ function addMsg(text, cls) {
 async function sendChat() {
   const input = $('#chatInput'), text = input.value.trim();
   if (!text) return;
-  if (!state.peer) return toast('Pehle match dhundo');
+  if (!state.peer) return toast('Find a match first');
   input.value = ''; addMsg(text, 'me');
   api('/api/chat/typing', { on: false }).catch(() => {});
   try { await api('/api/chat/send', { text }); } catch (e) { toast(e.message); }
@@ -227,38 +221,38 @@ $('#chatInput').addEventListener('input', () => {
   clearTimeout(typingT); typingT = setTimeout(() => api('/api/chat/typing', { on: false }).catch(() => {}), 1600);
 });
 $('#questionBtn').onclick = async () => {
-  if (!state.peer) return toast('Pehle match dhundo');
-  const q = '🎲 ' + QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  if (!state.peer) return toast('Find a match first');
+  const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
   addMsg(q, 'question');
   try { await api('/api/chat/send', { text: q, kind: 'question' }); } catch (e) { toast(e.message); }
 };
 $('#friendBtn').onclick = () => {
-  if (!state.peer) return toast('Pehle match dhundo');
-  if (state.friends.some(f => f.name === state.peer.name)) return toast('Ye dost pehle se list me hai 🤝');
-  state.friends.push({ name: state.peer.name, avatar: '🌙', meta: state.peer.language || '' });
+  if (!state.peer) return toast('Find a match first');
+  if (state.friends.some(f => f.name === state.peer.name)) return toast('This friend is already in your list');
+  state.friends.push({ name: state.peer.name, avatar: 'moon', meta: state.peer.language || '' });
   store.set('friends', state.friends); renderFriends();
-  toast(state.peer.name + ' dost list me add ho gaya 🤝');
+  toast(state.peer.name + ' added to your friends');
   api('/api/signal', { data: { type: 'friend-added' } }).catch(() => {});
 };
 
 // ---------- Report / block ----------
 $('#reportBtn').onclick = () => {
-  if (!state.peer) return toast('Pehle match dhundo');
+  if (!state.peer) return toast('Find a match first');
   showModal(`
-    <h2>🚩 Report / Block</h2>
-    <p>Kya hua? Report admin ke paas jayegi, ganda banda ban hoga.</p>
-    ${['Gandi baat / badtameezi','18 se kam lagta hai','Spam / prachar','Recording ki koshish','Kuch aur'].map(r =>
-      `<button class="btn ghost report-reason" data-r="${r}">${r}</button>`).join('')}
-    <button class="btn danger-btn" id="blockOnly">Sirf Block karo</button>
+    <h2>${icon('flag')} Report / Block</h2>
+    <p>What happened? Your report goes to the admin and rule breakers get banned.</p>
+    ${['Abusive language','Looks under 18','Spam / advertising','Tried to record','Something else'].map(r =>
+      `<button class="btn secondary report-reason" data-r="${r}">${r}</button>`).join('')}
+    <button class="btn danger-btn" id="blockOnly">Block Only</button>
     <button class="btn ghost" id="modalCancel">Cancel</button>`);
   $$('.report-reason').forEach(b => b.onclick = async () => {
     await api('/api/report', { reason: b.dataset.r, block: true }).catch(() => {});
     hideModal(); state.peer = null; endCall(false);
-    toast('Report bhej di aur block kar diya. Dhanyavaad 🙏'); startSearch();
+    toast('Report sent and blocked. Thank you.'); startSearch();
   });
   $('#blockOnly').onclick = async () => {
     await api('/api/report', { reason: 'Block', block: true }).catch(() => {});
-    hideModal(); state.peer = null; endCall(false); toast('Block kar diya 🚫'); startSearch();
+    hideModal(); state.peer = null; endCall(false); toast('Blocked'); startSearch();
   };
   $('#modalCancel').onclick = hideModal;
 };
@@ -266,37 +260,37 @@ function showModal(html) { $('#modalCard').innerHTML = html; $('#modal').classLi
 function hideModal() { $('#modal').classList.add('hidden'); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') hideModal(); });
 
-// Screenshot / recording chetaavni
+// Screenshot / recording warning
 document.addEventListener('keyup', e => {
-  if (e.key === 'PrintScreen' && $('#setWarn')?.checked) toast('⚠️ Screenshot lena mana hai. Dusri taraf chetaavni gayi hai.', 4500);
+  if (e.key === 'PrintScreen' && $('#setWarn')?.checked) toast('Screenshots are not allowed. The other side has been warned.', 4500);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state.pc && $('#setWarn')?.checked) toast('⚠️ Screen chhupayi gayi — recording mana hai.', 3000);
+  if (document.hidden && state.pc && $('#setWarn')?.checked) toast('Screen hidden — recording is not allowed.', 3000);
 });
 
-// ---------- Voice / Video (WebRTC, dono ki haa ke baad) ----------
+// ---------- Voice / Video (WebRTC, only after both sides say yes) ----------
 async function signal(data) { try { await api('/api/signal', { data }); } catch {} }
 function requestCall(kind) {
-  if (!state.peer) return toast('Pehle match dhundo');
-  toast(kind === 'video' ? '📹 Video ki request bheji — dusri taraf haa bolega tab khulega' : '🎙️ Voice ki request bheji');
+  if (!state.peer) return toast('Find a match first');
+  toast(kind === 'video' ? 'Video request sent — it opens when the other side says yes' : 'Voice request sent');
   signal({ type: 'call-request', kind });
 }
 $('#voiceBtn').onclick = () => requestCall('voice');
 $('#videoBtn').onclick = () => requestCall('video');
 async function onSignal(d) {
-  if (d.type === 'friend-added') return toast('🤝 Stranger ne tumhe dost add kiya!');
+  if (d.type === 'friend-added') return toast('The stranger added you as a friend!');
   if (d.type === 'call-request') {
-    showModal(`<h2>${d.kind === 'video' ? '📹 Video' : '🎙️ Voice'} call ki request</h2>
-      <p>Stranger ${d.kind === 'video' ? 'video' : 'voice'} call karna chahta hai. Tumhari haa ke bina kuch nahi khulega.</p>
-      <button class="btn primary big" id="callYes">Haa, shuru karo</button>
-      <button class="btn ghost" id="callNo">Nahi</button>`);
+    showModal(`<h2>${icon(d.kind === 'video' ? 'video' : 'mic')} ${d.kind === 'video' ? 'Video' : 'Voice'} call request</h2>
+      <p>The stranger wants a ${d.kind === 'video' ? 'video' : 'voice'} call. Nothing opens without your yes.</p>
+      <button class="btn primary big" id="callYes">Yes, start the call</button>
+      <button class="btn secondary" id="callNo">No</button>`);
     $('#callYes').onclick = async () => { hideModal(); await startCall(d.kind, false); signal({ type: 'call-accept', kind: d.kind }); };
     $('#callNo').onclick = () => { hideModal(); signal({ type: 'call-decline' }); };
     return;
   }
-  if (d.type === 'call-accept') { toast('Haa mil gayi! Call jod rahe hain…'); return startCall(d.kind, true); }
-  if (d.type === 'call-decline') return toast('Stranger ne call mana kar diya.');
-  if (d.type === 'call-end') { toast('Call band ho gayi.'); return endCall(false); }
+  if (d.type === 'call-accept') { toast('They said yes! Connecting the call…'); return startCall(d.kind, true); }
+  if (d.type === 'call-decline') return toast('The stranger declined the call.');
+  if (d.type === 'call-end') { toast('The call ended.'); return endCall(false); }
   if (d.type === 'watch') return applyWatchSync(d);
   if (!state.pc) return;
   if (d.type === 'offer') {
@@ -317,7 +311,7 @@ async function startCall(kind, initiator) {
       audio: true,
       video: kind === 'video' ? (state.premium ? { width: { ideal: 1280 }, height: { ideal: 720 } } : { width: { ideal: 640 }, height: { ideal: 480 } }) : false,
     });
-  } catch { return toast('Camera/mic ki permission nahi mili. Browser settings me allow karo.'); }
+  } catch { return toast('Camera/mic permission was denied. Please allow it in your browser settings.'); }
   $('#callStage').classList.remove('hidden');
   $('#localVideo').srcObject = state.localStream;
   $('#localVideo').style.display = kind === 'video' ? '' : 'none';
@@ -328,13 +322,13 @@ async function startCall(kind, initiator) {
   state.localStream.getTracks().forEach(t => pc.addTrack(t, state.localStream));
   pc.ontrack = e => { $('#remoteVideo').srcObject = e.streams[0]; applyMask(); };
   pc.onicecandidate = e => { if (e.candidate) signal({ type: 'ice', candidate: e.candidate }); };
-  pc.onconnectionstatechange = () => { if (['failed','disconnected'].includes(pc.connectionState)) toast('Call connection me dikkat hai.'); };
+  pc.onconnectionstatechange = () => { if (['failed','disconnected'].includes(pc.connectionState)) toast('The call connection is having trouble.'); };
   if (initiator) {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     signal({ type: 'offer', sdp: offer });
   }
-  toast(kind === 'video' ? '📹 Video call chal rahi hai' : '🎙️ Voice call chal rahi hai');
+  toast(kind === 'video' ? 'Video call is live' : 'Voice call is live');
 }
 function endCall(notify = true) {
   if (state.pc) { try { state.pc.close(); } catch {} state.pc = null; }
@@ -343,22 +337,22 @@ function endCall(notify = true) {
   $('#remoteVideo').srcObject = null; $('#localVideo').srcObject = null;
   if (notify && state.peer) signal({ type: 'call-end' });
 }
-$('#endCallBtn').onclick = () => { endCall(true); toast('Call band kar di.'); };
+$('#endCallBtn').onclick = () => { endCall(true); toast('Call ended.'); };
 $('#muteBtn').onclick = e => {
   const t = state.localStream?.getAudioTracks()[0]; if (!t) return;
-  t.enabled = !t.enabled; e.currentTarget.textContent = t.enabled ? '🎙️' : '🔇';
+  t.enabled = !t.enabled; e.currentTarget.innerHTML = icon(t.enabled ? 'mic' : 'mic-off');
 };
 $('#camBtn').onclick = e => {
-  const t = state.localStream?.getVideoTracks()[0]; if (!t) return toast('Ye voice call hai, camera band hai.');
-  t.enabled = !t.enabled; e.currentTarget.textContent = t.enabled ? '📹' : '🚫';
+  const t = state.localStream?.getVideoTracks()[0]; if (!t) return toast('This is a voice call, the camera is off.');
+  t.enabled = !t.enabled; e.currentTarget.innerHTML = icon(t.enabled ? 'video' : 'video-off');
   $('#localVideo').style.filter = t.enabled && $('#setBlur')?.checked ? 'blur(14px)' : '';
 };
-// Voice mask: dusri taraf ki awaaz par halka effect (premium me saare khule)
+// Voice mask: a light effect on the other side's voice (all masks unlocked with Premium)
 let maskCtx = null;
 function applyMask() {
   const mode = $('#maskSelect').value;
   const video = $('#remoteVideo');
-  if (mode !== 'none' && !state.premium && mode === 'robot') { toast('🔒 Robot mask Premium me hai'); $('#maskSelect').value = 'none'; return; }
+  if (mode !== 'none' && !state.premium && mode === 'robot') { toast('The robot mask is a Premium feature'); $('#maskSelect').value = 'none'; return; }
   if (!video.srcObject || mode === 'none') { video.muted = false; return; }
   try {
     maskCtx = maskCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -368,7 +362,7 @@ function applyMask() {
     filter.frequency.value = mode === 'deep' ? 700 : mode === 'soft' ? 900 : 1200;
     src.connect(filter).connect(maskCtx.destination);
     video.muted = true;
-    toast('🎭 Voice mask lag gaya: ' + mode);
+    toast('Voice mask applied: ' + mode);
   } catch { video.muted = false; }
 }
 $('#maskSelect').onchange = applyMask;
@@ -377,8 +371,8 @@ $('#maskSelect').onchange = applyMask;
 function renderRooms(rooms) {
   $('#roomGrid').innerHTML = rooms.map(r => `
     <button class="card room-card" data-room="${r.id}">
-      <div class="r-emoji">${r.emoji}</div><h3>${esc(r.name)}</h3><p>${esc(r.topic)}</p>
-      <span class="r-online">● ${r.online} online</span>
+      <div class="r-ico ${r.color || 'c-blue'}">${icon(r.icon || 'users', 'ic lg')}</div><h3>${esc(r.name)}</h3><p>${esc(r.topic)}</p>
+      <span class="r-online">${r.online} online</span>
     </button>`).join('');
 }
 async function refreshRooms() {
@@ -391,9 +385,9 @@ $('#roomGrid').onclick = async e => {
   if (!r) return;
   state.room = b.dataset.room;
   $('#roomTitle').textContent = b.querySelector('h3').textContent;
-  $('#roomOnline').textContent = r.online + ' log room me';
+  $('#roomOnline').textContent = r.online + ' people in the room';
   $('#roomMessages').innerHTML = '';
-  addRoomMsg('', 'Room me aa gaye 👋 Sabse tameez se baat karo, report ek tap me hai.');
+  addRoomMsg('', 'You joined the room. Be kind to everyone — report is one tap away.');
   $('#roomChat').classList.remove('hidden');
   $('#roomChat').scrollIntoView({ behavior: 'smooth' });
 };
@@ -441,16 +435,16 @@ function loadYT(id, sync = true) {
     window.onYouTubeIframeAPIReady = make; document.head.appendChild(s);
   }
   if (sync && state.peer) signal({ type: 'watch', action: 'load', videoId: id, time: 0 });
-  $('#watchStatus').textContent = state.peer ? 'Video dost ke saath sync ho raha hai 🎬' : 'Video chal raha hai. Match ke baad dost ke saath sync hoga.';
+  $('#watchStatus').textContent = state.peer ? 'The video is syncing with your partner.' : 'The video is playing. It will sync with your partner after you match.';
 }
 $('#ytLoad').onclick = () => {
   const id = ytId($('#ytInput').value);
-  if (!id) return toast('Sahi YouTube link daalo');
+  if (!id) return toast('Please paste a valid YouTube link');
   loadYT(id);
 };
 function applyWatchSync(d) {
   state.applyingSync = true;
-  if (d.action === 'load') { go('watch'); loadYT(d.videoId, false); toast('🎬 Dost ne video chalaya hai'); }
+  if (d.action === 'load') { go('watch'); loadYT(d.videoId, false); toast('Your partner started a video'); }
   else if (state.yt && state.yt.seekTo) {
     if (Math.abs((state.yt.getCurrentTime() || 0) - d.time) > 2) state.yt.seekTo(d.time, true);
     if (d.action === 'play') state.yt.playVideo();
@@ -462,24 +456,24 @@ function applyWatchSync(d) {
 // ---------- Premium / CCPayment ----------
 $('#planGrid').innerHTML = PLANS.map(p => `
   <div class="card plan ${p.pop ? 'pop' : ''}">
-    ${p.pop ? '<div class="pop-tag">SABSE POPULAR</div>' : ''}
-    <h3>★ ${p.name}</h3><div class="price">${p.price}</div><p class="per">${p.per} · crypto se</p>
-    <button class="btn ${p.pop ? 'gold-btn' : 'primary'} big full" data-plan="${p.key}">Premium Lo</button>
+    ${p.pop ? '<div class="pop-tag">MOST POPULAR</div>' : ''}
+    <h3>${icon('crown')} ${p.name}</h3><div class="price">${p.price}</div><p class="per">${p.per} · pay with crypto</p>
+    <button class="btn ${p.pop ? 'gold-btn' : 'primary'} big full" data-plan="${p.key}">Get Premium</button>
   </div>`).join('');
 $('#planGrid').onclick = async e => {
   const b = e.target.closest('[data-plan]'); if (!b) return;
   if (!ageOk()) return showAgeGate();
-  b.textContent = 'Checkout ban raha hai…'; b.disabled = true;
+  b.textContent = 'Creating checkout…'; b.disabled = true;
   try {
     const r = await api('/api/checkout', { plan: b.dataset.plan });
-    $('#payStatus').textContent = 'CCPayment checkout khul raha hai… Payment ke baad Premium apne aap active hoga.';
+    $('#payStatus').textContent = 'Opening the CCPayment checkout… Premium activates automatically after payment.';
     location.href = r.url;
   } catch (err) {
     if (err.data && err.data.error === 'payment_setup_pending') {
-      $('#payStatus').textContent = '⏳ Payment setup pending hai — CCPayment keys abhi server par set nahi hain. Keys lagte hi checkout chalega.';
-      toast('⏳ Payment setup pending hai', 4500);
-    } else { $('#payStatus').textContent = 'Payment me dikkat: ' + err.message; toast(err.message); }
-  } finally { b.textContent = 'Premium Lo'; b.disabled = false; }
+      $('#payStatus').textContent = 'Payment setup is pending — CCPayment keys are not set on the server yet. Checkout will work as soon as they are added.';
+      toast('Payment setup is pending', 4500);
+    } else { $('#payStatus').textContent = 'Payment problem: ' + err.message; toast(err.message); }
+  } finally { b.textContent = 'Get Premium'; b.disabled = false; }
 };
 
 // ---------- Admin ----------
@@ -489,17 +483,17 @@ $('#adminLoad').onclick = async () => {
     const r = await fetch('/api/admin/reports', { headers: { 'x-admin-key': key } }).then(async x => {
       const d = await x.json(); if (!x.ok) throw new Error(d.error || 'error'); return d;
     });
-    $('#adminStatus').textContent = `${r.online} online · ${r.waiting} line me · ${r.banned.length} banned`;
+    $('#adminStatus').textContent = `${r.online} online · ${r.waiting} in line · ${r.banned.length} banned`;
     $('#reportList').innerHTML = r.reports.length ? r.reports.map(rep => `
       <div class="report-row"><span class="muted">${new Date(rep.at).toLocaleString()}</span>
       <b>${esc(rep.reason)}</b><span class="muted">reported: ${esc(rep.reported)}</span>
-      <button class="btn danger-btn" data-ban="${esc(rep.reported)}">Ban karo</button></div>`).join('')
-      : '<p class="muted">Koi report nahi hai. Sab saaf hai ✨</p>';
+      <button class="btn danger-btn" data-ban="${esc(rep.reported)}">Ban</button></div>`).join('')
+      : '<p class="muted">No reports. All clean.</p>';
     $$('#reportList [data-ban]').forEach(b => b.onclick = async () => {
       await api('/api/admin/ban', { key, clientId: b.dataset.ban }).catch(e => toast(e.message));
-      toast('Ban kar diya 🚫'); $('#adminLoad').click();
+      toast('Banned'); $('#adminLoad').click();
     });
-  } catch (e) { $('#adminStatus').textContent = '⚠️ ' + e.message; }
+  } catch (e) { $('#adminStatus').textContent = e.message; }
 };
 
 // ---------- Boot ----------

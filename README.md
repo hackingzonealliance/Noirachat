@@ -1,4 +1,4 @@
-# 🌙 NoirChat — Random Chat, Next Level (18+)
+# NoirChat — Random Chat, Next Level (18+)
 
 Text + voice + video random chat. Interest, language aur mood match. Group rooms,
 watch-together, voice mask, dost list, premium (CCPayment). **AI bilkul nahi** —
@@ -14,9 +14,9 @@ node screenshot.js      # ui-check/ me screenshots (server chalu rakho)
 
 ## Kya-kya hai
 
-- **Age gate:** DOB + 18+ confirm, bina iske andar nahi.
+- **Age gate:** bas ek sawaal — 18+ ho ya nahi (Yes/No button). No par andar nahi. DOB nahi maanga jaata.
 - **Matchmaking:** mode (text/voice/video) + language + mood + interests; queue wala asal logic.
-- **Chat:** real-time (SSE), typing indicator, 🎲 sawaal button, dost add, report/block ek tap, Next.
+- **Chat:** real-time (SSE), typing indicator, sawaal button, dost add, report/block ek tap, Next.
 - **Voice/Video:** WebRTC asal code — dono ki haa ke baad hi khulta hai, mute/camera band,
   voice mask, blur option, recording/screenshot chetaavni.
 - **Group rooms:** 6 topic rooms, room chat, online count.
@@ -24,7 +24,7 @@ node screenshot.js      # ui-check/ me screenshots (server chalu rakho)
 - **Premium:** Weekly $4.99 / Monthly $9.99 / Yearly $49.99 — CCPayment hosted checkout.
   Gender/sheher filter, HD video, robot mask premium gate me hain.
 - **Admin:** `/#/admin` — reports list + ban (ADMIN_KEY chahiye).
-- **UI:** dark premium + light theme, mobile bottom nav, desktop top nav.
+- **UI:** cool white theme (reference style: halka neela-safed, bada bold font, neela button gehri kinari ke saath, safed gol card), saara text English, emoji ki jagah SVG icon, mobile bottom nav, desktop top nav.
 
 ## CCPayment keys kahan daalni hain
 

@@ -18,12 +18,12 @@ const banned = new Set();       // clientIds banned by admin
 const orders = new Map();       // orderId -> { plan, status, at }
 
 const ROOMS = [
-  { id: 'lounge', name: 'Midnight Lounge', topic: 'General baat-cheet', emoji: '🌙' },
-  { id: 'anime', name: 'Anime Adda', topic: 'Anime & manhwa', emoji: '🎌' },
-  { id: 'gaming', name: 'Gaming Room', topic: 'Games & esports', emoji: '🎮' },
-  { id: 'music', name: 'Music Room', topic: 'Gaane & karaoke', emoji: '🎵' },
-  { id: 'shayari', name: 'Shayari Mehfil', topic: 'Shayari & poetry', emoji: '✍️' },
-  { id: 'movies', name: 'Movie Club', topic: 'Films & series', emoji: '🎬' },
+  { id: 'lounge', name: 'Midnight Lounge', topic: 'General conversation', icon: 'moon', color: 'c-blue' },
+  { id: 'anime', name: 'Anime Corner', topic: 'Anime & manhwa', icon: 'spark', color: 'c-pink' },
+  { id: 'gaming', name: 'Gaming Room', topic: 'Games & esports', icon: 'gamepad', color: 'c-purple' },
+  { id: 'music', name: 'Music Room', topic: 'Songs & karaoke', icon: 'music', color: 'c-orange' },
+  { id: 'shayari', name: 'Poetry Circle', topic: 'Shayari & poetry', icon: 'book', color: 'c-green' },
+  { id: 'movies', name: 'Movie Club', topic: 'Films & series', icon: 'film', color: 'c-yellow' },
 ];
 ROOMS.forEach(r => groupRooms.set(r.id, new Set()));
 
