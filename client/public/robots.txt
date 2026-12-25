@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /review
+Disallow: /diagnostics
+Disallow: /chat
+Disallow: /coins
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://noirchat.onrender.com/sitemap.xml

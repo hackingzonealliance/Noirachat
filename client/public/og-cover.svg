@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#eaf6fe"/>
+  <rect x="70" y="70" width="1060" height="490" rx="48" fill="#ffffff"/>
+  <circle cx="230" cy="220" r="62" fill="#1c9ce8"/>
+  <path d="M205 195h50v34h-28l-14 16v-16h-8z" fill="#fff"/>
+  <text x="330" y="245" font-family="Arial, sans-serif" font-size="84" font-weight="800" fill="#111827">NoirChat</text>
+  <text x="140" y="375" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#111827">Talk to Strangers Online</text>
+  <text x="140" y="450" font-family="Arial, sans-serif" font-size="36" fill="#4b5563">Free random video &amp; text chat · Anonymous · 18+</text>
+</svg>
