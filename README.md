@@ -1,7 +1,7 @@
 # NoirChat — Random 1v1 Video Chat
 
 > Based on nick0410/omextv. The upstream README states MIT, but no LICENSE file was present when checked on 2026-12-25; obtain/confirm permission before commercial use.
-> Payment is pending (CCPayment later); gender inference is disabled with the mock provider in this deployment.
+> CCPayment implemented; keys pending (see below); gender inference is disabled with the mock provider in this deployment.
 
 Omegle-style random video chat. Users are paired 1-on-1 over WebRTC, can filter
 by country and gender, and wait in a fair FIFO queue. Gender can be verified
@@ -150,3 +150,26 @@ in order. Keeping them together makes that ordering enforceable.
 ## 📄 License
 
 MIT
+
+
+## CCPayment enable karna (operator ke tap)
+
+Code taiyaar hai: coin pack -> CCPayment hosted checkout (INR price,
+buyer coin/network wahi choose karta hai) -> ApiDeposit webhook ->
+server `getInvoiceOrderInfo` se pakka karke hi coins credit karta hai
+(idempotent, duplicate webhook se double credit nahi). Premium coins
+se pass lekar milta hai, pehle jaisa.
+
+Keys abhi env me **nahi** hain, isliye buying band hai aur site par
+"payment setup pending" dikhta hai — jhootha success kabhi nahi.
+
+Enable karne ke liye:
+1. CCPayment Dashboard > Developer se **App ID** aur **App Secret** lo.
+2. Render service `noirchat` > Environment me daalo:
+   `CCPAYMENT_APP_ID`, `CCPAYMENT_APP_SECRET`
+   (`PAYMENT_PROVIDER=ccpayment` pehle se set hai.)
+3. CCPayment Dashboard > Developer > Webhook URL set karo:
+   `https://noirchat.onrender.com/api/coins/webhook/ccpayment`
+4. Dashboard > Settings > Tokens for your business me vo coins on karo
+   jinse payment lena hai (jaise USDT).
+5. Render redeploy ke baad Coins page par pack dikhne lagenge.

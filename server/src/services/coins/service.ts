@@ -44,6 +44,7 @@ export interface WalletView {
   passes: CoinPass[];
   /** False when no payee is configured, so the client can hide buying. */
   purchasesEnabled: boolean;
+  paymentProvider: string;
 }
 
 export interface Checkout {
@@ -85,6 +86,7 @@ export class CoinService {
       packs: COIN_PACKS,
       passes: COIN_PASSES,
       purchasesEnabled: this.payments.isConfigured(),
+      paymentProvider: this.payments.id,
     };
   }
 

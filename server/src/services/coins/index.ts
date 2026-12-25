@@ -3,6 +3,7 @@ import { CoinService } from "./service";
 import { createPrismaCoinStore } from "./adapters/prisma";
 import { UpiPaymentProvider } from "./providers/upiProvider";
 import { RazorpayPaymentProvider } from "./providers/razorpayProvider";
+import { CcpaymentPaymentProvider } from "./providers/ccpaymentProvider";
 import { PaymentProvider } from "./ports";
 
 /**
@@ -27,6 +28,18 @@ let provider: PaymentProvider | null = null;
  * is the likely mistake rather than the exotic one.
  */
 function buildProvider(): PaymentProvider {
+  if (env.PAYMENT_PROVIDER === "ccpayment") {
+    const ccpayment = new CcpaymentPaymentProvider();
+    if (!ccpayment.isConfigured()) {
+      // Not fatal: the site stays up, buying stays hidden and the UI says
+      // payment setup is pending until the keys are added to the env.
+      console.warn(
+        "  ⚠️  PAYMENT_PROVIDER is ccpayment but CCPAYMENT_APP_ID / CCPAYMENT_APP_SECRET " +
+          "are not set. Coin purchases are disabled until they are.",
+      );
+    }
+    return ccpayment;
+  }
   if (env.PAYMENT_PROVIDER !== "razorpay") return new UpiPaymentProvider();
 
   const razorpay = new RazorpayPaymentProvider();

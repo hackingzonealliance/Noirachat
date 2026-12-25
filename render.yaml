@@ -26,7 +26,11 @@ services:
       - key: REQUIRE_GENDER_VERIFICATION
         value: "false"
       - key: PAYMENT_PROVIDER
-        value: upi
+        value: ccpayment
+      - key: CCPAYMENT_APP_ID
+        sync: false
+      - key: CCPAYMENT_APP_SECRET
+        sync: false
       - key: UPI_ID
         value: ""
       - key: ADMIN_EMAILS

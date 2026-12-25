@@ -219,6 +219,8 @@ export interface GatewayInstruction {
   keyId: string;
   /** The order id the gateway issued, which its callback will name. */
   gatewayOrderId: string;
+  /** Hosted checkout page to redirect to (CCPayment). Empty for in-page gateways. */
+  checkoutUrl?: string;
   amountPaise: number;
   amountRupees: string;
   currency: string;

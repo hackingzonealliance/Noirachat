@@ -198,6 +198,7 @@ export interface GatewayInstruction {
   /** Publishable key. The secret never leaves the server. */
   keyId: string;
   gatewayOrderId: string;
+  checkoutUrl?: string;
   amountPaise: number;
   amountRupees: string;
   currency: string;
@@ -212,4 +213,5 @@ export interface Wallet {
   passes: CoinPass[];
   /** False when no payee is configured — the client hides buying entirely. */
   purchasesEnabled: boolean;
+  paymentProvider?: string;
 }

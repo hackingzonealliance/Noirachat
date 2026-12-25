@@ -121,11 +121,20 @@ export const env = {
    */
   PAYMENT_PROVIDER: (() => {
     const raw = str("PAYMENT_PROVIDER", "upi").toLowerCase();
-    if (raw !== "upi" && raw !== "razorpay") {
-      throw new Error(`PAYMENT_PROVIDER must be "upi" or "razorpay", got "${raw}"`);
+    if (raw !== "upi" && raw !== "razorpay" && raw !== "ccpayment") {
+      throw new Error(`PAYMENT_PROVIDER must be "upi", "razorpay" or "ccpayment", got "${raw}"`);
     }
-    return raw as "upi" | "razorpay";
+    return raw as "upi" | "razorpay" | "ccpayment";
   })(),
+
+  // --- CCPayment (crypto hosted checkout) ---
+  /** From CCPayment Dashboard > Developer. Empty = buying hidden, setup pending. */
+  CCPAYMENT_APP_ID: str("CCPAYMENT_APP_ID"),
+  CCPAYMENT_APP_SECRET: str("CCPAYMENT_APP_SECRET"),
+  /** Optional; webhook crediting always re-checks via getInvoiceOrderInfo. */
+  CCPAYMENT_WEBHOOK_SECRET: str("CCPAYMENT_WEBHOOK_SECRET"),
+  /** Only used if INR denomination is unavailable on the CCPayment account. */
+  CCPAYMENT_INR_PER_USDT: float("CCPAYMENT_INR_PER_USDT", 0, 0),
 
   // --- Direct UPI ---
   /**

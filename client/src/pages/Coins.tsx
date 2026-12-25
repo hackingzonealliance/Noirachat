@@ -235,14 +235,16 @@ export default function Coins() {
                 ))}
               </div>
               <p className="mt-3 text-xs leading-relaxed text-ink-400">
-                Paid over UPI. Coins are added once we match your payment against the account —
-                usually quickly, but it is a person checking, not a machine.
+                {wallet.paymentProvider === "ccpayment"
+                  ? "Pay with crypto on CCPayment's secure checkout — pick your coin and network there. Coins are added automatically once the payment confirms."
+                  : "Paid over UPI. Coins are added once we match your payment against the account — usually quickly, but it is a person checking, not a machine."}
               </p>
             </Section>
           ) : (
             <Section title="Get more coins">
               <p className="text-sm text-ink-500">
-                Payment setup is pending. CCPayment will be added soon — matching stays free.
+                Payment setup is pending — matching stays free. Coin buying opens as soon as
+                CCPayment is switched on.
               </p>
             </Section>
           )}
@@ -564,6 +566,12 @@ function GatewayCheckout({
   const [paid, setPaid] = useState(false);
 
   const pay = async () => {
+    // CCPayment hosted checkout: redirect to their page. Coins are
+    // credited by webhook after CCPayment confirms — never here.
+    if (payment.checkoutUrl) {
+      window.location.href = payment.checkoutUrl;
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
@@ -629,7 +637,9 @@ function GatewayCheckout({
         Pay ₹{payment.amountRupees} for {order.coins.toLocaleString("en-IN")} coins
       </h2>
       <p className="mt-2 text-sm text-ink-600">
-        Card, UPI or net banking. Your coins appear as soon as the payment succeeds.
+        {payment.provider === "ccpayment"
+          ? "Pay with crypto on CCPayment's secure checkout. Your coins appear automatically once the payment confirms — you can close this page after paying."
+          : "Card, UPI or net banking. Your coins appear as soon as the payment succeeds."}
       </p>
 
       {problem && (

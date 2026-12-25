@@ -3,6 +3,7 @@ import { authenticate, requireAdmin } from "../middleware/auth";
 import { asyncRoute } from "../utils/asyncRoute";
 import { coins, paymentProvider } from "../services/coins";
 import { RazorpayPaymentProvider } from "../services/coins/providers/razorpayProvider";
+import { CcpaymentPaymentProvider } from "../services/coins/providers/ccpaymentProvider";
 import type { WithRawBody } from "../index";
 import {
   CoinOrderRecord,
@@ -112,6 +113,7 @@ router.get("/me", authenticate, asyncRoute(async (req: Request, res: Response) =
     packs: wallet.packs,
     passes: wallet.passes,
     purchasesEnabled: wallet.purchasesEnabled,
+    paymentProvider: wallet.paymentProvider,
   });
 }));
 
@@ -290,6 +292,77 @@ router.post(
       return;
     }
     res.json({ ok: true, credited: result.ok ? result.value.credited : 0 });
+  }),
+);
+
+
+/**
+ * CCPayment telling us a payment landed (ApiDeposit webhook).
+ *
+ * The webhook body is never trusted for crediting. It only names an
+ * order; we then ask CCPayment directly (signed getInvoiceOrderInfo)
+ * and credit only if that says paid-in-full, Success, not risky.
+ * A forged webhook therefore cannot credit anything. Crediting is
+ * idempotent, so CCPayment's retries are harmless. Always answer
+ * HTTP 200 "Success" once handled, per CCPayment docs.
+ *
+ * Dashboard setup (operator tap): CCPayment Dashboard > Developer >
+ * Webhook URL = https://<site>/api/coins/webhook/ccpayment
+ */
+router.post(
+  "/webhook/ccpayment",
+  asyncRoute(async (req: Request, res: Response) => {
+    const provider = paymentProvider();
+    if (!(provider instanceof CcpaymentPaymentProvider) || !provider.isConfigured()) {
+      res.status(503).send("Payment setup pending");
+      return;
+    }
+
+    const raw = (req as Request & WithRawBody).rawBody;
+    if (raw) {
+      const okSig = provider.verifyWebhookSignature(
+        raw,
+        String(req.headers["timestamp"] ?? ""),
+        String(req.headers["sign"] ?? ""),
+      );
+      if (!okSig) {
+        // Logged, not fatal: the signed lookup below is authoritative.
+        console.warn("[ccpayment] webhook signature did not verify; relying on order lookup");
+      }
+    }
+
+    const body = req.body as { type?: string; msg?: { orderId?: string; status?: string } };
+    const orderId = String(body?.msg?.orderId ?? "");
+    if (!orderId) {
+      res.status(200).send("Success");
+      return;
+    }
+
+    let info;
+    try {
+      info = await provider.getInvoiceOrderInfo(orderId);
+    } catch (err) {
+      console.error("[ccpayment] order lookup failed:", err);
+      // Non-200 so CCPayment retries; a real payment must not be lost
+      // because one lookup hiccuped.
+      res.status(502).send("Retry");
+      return;
+    }
+
+    if (!CcpaymentPaymentProvider.isPaidInFull(info)) {
+      // Processing / underpaid / risky: not credited. A later webhook
+      // (or the buyer's return) will re-check.
+      res.status(200).send("Success");
+      return;
+    }
+
+    const recordId =
+      info.paidList?.find((p) => p.status === "Success")?.recordId ?? orderId;
+    const result = await coins().confirmPayment(orderId, recordId);
+    if (!result.ok && result.code !== "already_credited" && result.code !== "not_found") {
+      console.error("[ccpayment] confirm failed:", result.code, result.message);
+    }
+    res.status(200).send("Success");
   }),
 );
 
