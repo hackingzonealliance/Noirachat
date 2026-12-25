@@ -1,0 +1,6 @@
+.env
+node_modules/
+dist/
+ui-check/
+*.zip
+render-service.json

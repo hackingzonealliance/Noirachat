@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NoirChat — Random Chat, Next Level</title>
+<meta name="description" content="Text, voice aur video random chat. Interest, language aur mood match. 18+ only.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+</head>
+<body>
+
+<!-- Age gate -->
+<div id="ageGate" class="overlay hidden">
+  <div class="gate-card">
+    <div class="gate-logo">🌙</div>
+    <h1>NoirChat <span class="badge18">18+</span></h1>
+    <p>Ye website sirf <b>18 saal ya usse bade</b> logo ke liye hai. Aage badhne se pehle apni umar confirm karo.</p>
+    <label class="field"><span>Janam tareekh (Date of birth)</span>
+      <input type="date" id="dobInput">
+    </label>
+    <label class="check"><input type="checkbox" id="ageConfirm"> Mai confirm karta/karti hu ki mai 18+ hu aur site ke rules manunga/manungi.</label>
+    <p id="ageError" class="error hidden"></p>
+    <button id="ageEnter" class="btn primary big">Enter — Mai 18+ hu</button>
+    <button id="ageExit" class="btn ghost">Exit</button>
+    <p class="fine">Jhooti umar batana mana hai. Report/block ek tap me hai, gande bande turant ban hote hain.</p>
+  </div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#/home">🌙 Noir<span>Chat</span> <em class="badge18 sm">18+</em></a>
+  <div class="online-pill"><i class="dot"></i><b id="onlineCount">–</b>&nbsp;online</div>
+  <nav class="topnav">
+    <a href="#/home" data-nav="home">Home</a>
+    <a href="#/rooms" data-nav="rooms">Rooms</a>
+    <a href="#/watch" data-nav="watch">Watch Together</a>
+    <a href="#/premium" data-nav="premium" class="gold">★ Premium</a>
+    <a href="#/profile" data-nav="profile">Profile</a>
+  </nav>
+  <button id="themeBtn" class="icon-btn" title="Day / Night">☀️</button>
+</header>
+
+<main id="app">
+
+  <!-- HOME -->
+  <section class="view" id="view-home">
+    <div class="hero">
+      <div class="hero-glow"></div>
+      <p class="hero-kicker">TEXT · VOICE · VIDEO · GROUP ROOMS</p>
+      <h1>Random chat,<br><span class="grad">next level.</span></h1>
+      <p class="hero-sub">Sirf "hi hello" nahi — interest, language aur mood se match. Saath video dekho, game khelo, dost banao. Bina signup, seedha chat.</p>
+      <div class="hero-cta">
+        <button class="btn primary huge" id="startBtn">▶ Start Chat</button>
+        <a class="btn glass huge" href="#/rooms">Group Rooms</a>
+      </div>
+      <div class="hero-stats">
+        <div><b id="statOnline">–</b><span>abhi online</span></div>
+        <div><b>3 sec</b><span>average match</span></div>
+        <div><b>100%</b><span>anonymous</span></div>
+        <div><b>18+</b><span>age verified</span></div>
+      </div>
+    </div>
+
+    <div class="match-card card">
+      <h2>Apna match chuno</h2>
+      <div class="mode-row" id="modeRow">
+        <button data-mode="text" class="mode active">💬 Text</button>
+        <button data-mode="voice" class="mode">🎙️ Voice</button>
+        <button data-mode="video" class="mode">📹 Video</button>
+      </div>
+      <label class="field"><span>Language</span>
+        <select id="langSelect">
+          <option value="hinglish">Hinglish</option><option value="hindi">Hindi</option>
+          <option value="english">English</option><option value="punjabi">Punjabi</option>
+          <option value="bengali">Bengali</option><option value="tamil">Tamil</option>
+          <option value="telugu">Telugu</option><option value="any">Koi bhi</option>
+        </select>
+      </label>
+      <div class="field"><span>Mood</span>
+        <div class="chips" id="moodChips">
+          <button data-mood="bore">🥱 Bore</button><button data-mood="happy">😄 Hasna hai</button>
+          <button data-mood="sad">🥺 Sad</button><button data-mood="deep">🌌 Deep baat</button>
+          <button data-mood="flirt">😉 Friendly</button><button data-mood="any" class="active">✨ Koi bhi</button>
+        </div>
+      </div>
+      <div class="field"><span>Interests (jitne chaaho)</span>
+        <div class="chips" id="interestChips"></div>
+      </div>
+      <div class="premium-filters">
+        <button class="lock-chip" data-lock="Gender filter">🔒 Gender filter <em>Premium</em></button>
+        <button class="lock-chip" data-lock="Sheher filter">🔒 Sheher filter <em>Premium</em></button>
+        <button class="lock-chip" data-lock="HD video">🔒 HD video <em>Premium</em></button>
+      </div>
+      <button class="btn primary big full" id="findBtn">🔍 Match Dhundo</button>
+      <p class="fine center">Video dono ki haa ke baad hi khulta hai. Recording/screenshot par chetaavni milti hai.</p>
+    </div>
+
+    <h2 class="section-title">Kyu NoirChat?</h2>
+    <div class="feature-grid">
+      <div class="card feature"><div class="f-ico">🎯</div><h3>Smart Match</h3><p>Interest + language + mood — baat ka topic pehle se tay.</p></div>
+      <div class="card feature"><div class="f-ico">🎬</div><h3>Watch Together</h3><p>Ek hi video dono saath dekho, chat side me chalta rahe.</p></div>
+      <div class="card feature"><div class="f-ico">🎭</div><h3>Voice Mask</h3><p>Awaaz badal kar baat karo, pehchan chhupi rahe.</p></div>
+      <div class="card feature"><div class="f-ico">🛡️</div><h3>Safe Mahaul</h3><p>Report/block ek tap, umar jaanch, marzi se video.</p></div>
+      <div class="card feature"><div class="f-ico">💬</div><h3>Sawaal Button</h3><p>Baat atak jaye to ek tap me mazedaar sawaal.</p></div>
+      <div class="card feature"><div class="f-ico">🤝</div><h3>Dost Banao</h3><p>Achha insaan khoye nahi — ek tap me dost add.</p></div>
+    </div>
+
+    <div class="card premium-banner">
+      <div><h2>★ NoirChat Premium</h2><p>Gender/sheher filter, HD video, saare voice mask, badge, bina line match.</p></div>
+      <a class="btn gold-btn big" href="#/premium">Plans Dekho</a>
+    </div>
+  </section>
+
+  <!-- SEARCHING -->
+  <section class="view hidden" id="view-searching">
+    <div class="searching">
+      <div class="radar"><span></span><span></span><span></span><div class="radar-core">🌙</div></div>
+      <h2>Tumhare liye match dhund rahe hain…</h2>
+      <p id="searchPrefs" class="muted"></p>
+      <p class="muted"><b id="waitCount">0</b> log line me hain · <span id="searchTimer">0s</span></p>
+      <button class="btn ghost big" id="cancelSearch">Cancel</button>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="view hidden" id="view-chat">
+    <div class="chat-wrap">
+      <div class="chat-head card">
+        <div class="peer">
+          <div class="avatar" id="peerAvatar">?</div>
+          <div><b id="peerName">Stranger</b><p id="peerMeta" class="muted small"></p></div>
+        </div>
+        <div class="chat-actions">
+          <button class="icon-btn" id="friendBtn" title="Dost add karo">🤝</button>
+          <button class="icon-btn" id="voiceBtn" title="Voice call">🎙️</button>
+          <button class="icon-btn" id="videoBtn" title="Video call">📹</button>
+          <button class="icon-btn danger" id="reportBtn" title="Report / Block">🚩</button>
+          <button class="btn primary" id="nextBtn">Next ⏭</button>
+        </div>
+      </div>
+
+      <div id="callStage" class="call-stage hidden">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay playsinline muted></video>
+        <div class="call-bar">
+          <button class="icon-btn glassy" id="muteBtn">🎙️</button>
+          <button class="icon-btn glassy" id="camBtn">📹</button>
+          <select id="maskSelect" title="Voice mask">
+            <option value="none">🎭 Mask: Off</option><option value="deep">Gehri awaaz</option>
+            <option value="soft">Naram awaaz</option><option value="robot">Robot</option>
+          </select>
+          <button class="btn danger-btn" id="endCallBtn">Call Band</button>
+        </div>
+        <p class="call-note">⚠️ Recording/screenshot mana hai — dusri taraf chetaavni jaati hai.</p>
+      </div>
+
+      <div id="messages" class="messages"></div>
+      <p id="typingLine" class="typing hidden">Stranger type kar raha hai…</p>
+      <div class="composer card">
+        <button class="icon-btn" id="questionBtn" title="Mazedaar sawaal">🎲</button>
+        <input id="chatInput" placeholder="Message likho…" autocomplete="off" maxlength="2000">
+        <button class="btn primary" id="sendBtn">Bhejo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROOMS -->
+  <section class="view hidden" id="view-rooms">
+    <h2 class="section-title">Group Rooms</h2>
+    <p class="muted">Topic chuno, group me baat karo. Room events roz raat 9 baje.</p>
+    <div class="room-grid" id="roomGrid"></div>
+    <div id="roomChat" class="hidden">
+      <div class="chat-head card">
+        <b id="roomTitle">Room</b><span class="muted small" id="roomOnline"></span>
+        <button class="btn ghost" id="leaveRoom">Room Chhodo</button>
+      </div>
+      <div id="roomMessages" class="messages room-msgs"></div>
+      <div class="composer card">
+        <input id="roomInput" placeholder="Room me message likho…" autocomplete="off" maxlength="1000">
+        <button class="btn primary" id="roomSend">Bhejo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WATCH -->
+  <section class="view hidden" id="view-watch">
+    <h2 class="section-title">🎬 Watch Together</h2>
+    <p class="muted">YouTube link daalo — chat wale dost ke saath ek saath chalega. Play/pause/seek dono taraf sync hota hai.</p>
+    <div class="card watch-card">
+      <div class="watch-row">
+        <input id="ytInput" placeholder="YouTube link paste karo…">
+        <button class="btn primary" id="ytLoad">Chalao</button>
+      </div>
+      <div class="yt-frame"><div id="ytPlayer"></div><p id="ytEmpty" class="muted center">Video yahan aayega</p></div>
+      <p class="fine" id="watchStatus">Pehle kisi se match karo, phir video dono taraf sync hoga. Bina match ke bhi yahan dekh sakte ho.</p>
+    </div>
+  </section>
+
+  <!-- PREMIUM -->
+  <section class="view hidden" id="view-premium">
+    <h2 class="section-title gold-text">★ NoirChat Premium</h2>
+    <p class="muted center">Payment crypto se, CCPayment ke secure checkout par.</p>
+    <div class="plan-grid" id="planGrid"></div>
+    <div class="card">
+      <h3>Premium me kya milta hai</h3>
+      <ul class="perk-list">
+        <li>🔒 Gender + sheher filter pakka wala</li>
+        <li>📹 HD video quality</li>
+        <li>🎭 Saare voice mask</li>
+        <li>★ Profile badge, naam gold me</li>
+        <li>⚡ Bina line, seedha match</li>
+        <li>🚫 Koi ad nahi</li>
+      </ul>
+      <p id="payStatus" class="fine"></p>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view hidden" id="view-profile">
+    <h2 class="section-title">Profile & Dost</h2>
+    <div class="card">
+      <div class="profile-row">
+        <div class="avatar big-avatar" id="myAvatar">🌙</div>
+        <div class="grow">
+          <label class="field"><span>Tumhara naam (nickname)</span><input id="nickInput" maxlength="24"></label>
+          <label class="field"><span>Avatar</span>
+            <div class="chips" id="avatarChips"></div>
+          </label>
+        </div>
+      </div>
+      <p class="fine" id="premiumState">Free plan chal raha hai.</p>
+    </div>
+    <div class="card">
+      <h3>🤝 Mere Dost</h3>
+      <div id="friendList"><p class="muted">Abhi koi dost nahi. Chat me 🤝 dabakar add karo.</p></div>
+    </div>
+    <div class="card">
+      <h3>⚙️ Settings</h3>
+      <label class="check"><input type="checkbox" id="setSound" checked> Naya message par awaaz</label>
+      <label class="check"><input type="checkbox" id="setBlur"> Video shuru me dhundla (blur) rakho</label>
+      <label class="check"><input type="checkbox" id="setWarn" checked> Screenshot chetaavni dikhao</label>
+      <button class="btn ghost" id="resetAge">Age verification reset karo</button>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="view hidden" id="view-admin">
+    <h2 class="section-title">🛡️ Moderation</h2>
+    <div class="card">
+      <div class="watch-row">
+        <input id="adminKey" type="password" placeholder="Admin key">
+        <button class="btn primary" id="adminLoad">Reports Lao</button>
+      </div>
+      <p id="adminStatus" class="fine"></p>
+      <div id="reportList"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav">
+  <a href="#/home" data-nav="home">🏠<span>Home</span></a>
+  <a href="#/rooms" data-nav="rooms">👥<span>Rooms</span></a>
+  <button id="navStart" class="nav-start">▶</button>
+  <a href="#/premium" data-nav="premium">★<span>Premium</span></a>
+  <a href="#/profile" data-nav="profile">👤<span>Profile</span></a>
+</nav>
+
+<div id="modal" class="overlay hidden"><div class="gate-card" id="modalCard"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

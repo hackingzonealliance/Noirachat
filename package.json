@@ -1,0 +1,1 @@
+{"description":"NoirChat — 18+ random chat (text, voice, video, rooms, watch together, premium via CCPayment). Zero dependencies.","engines":{"node":">=18"},"main":"server.js","name":"noirchat","scripts":{"start":"node server.js","test":"node test-two-tab.js"},"version":"1.0.0"}
