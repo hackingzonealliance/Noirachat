@@ -584,3 +584,8 @@ main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;
 .messages,main{scrollbar-width:none}
 .messages::-webkit-scrollbar,main::-webkit-scrollbar{display:none}
 .composer input:focus,.composer input:focus-visible{box-shadow:none}
+
+/* Chip row kinara kata fix: overflow-x auto neeche ki shadow kaat deta tha */
+.scroll-chips{padding-top:3px;padding-bottom:7px}
+.premium-filters{padding-top:3px;padding-bottom:7px}
+.chips button.active{box-shadow:0 3px 0 var(--blue-dark)}
