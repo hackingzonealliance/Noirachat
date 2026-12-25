@@ -545,3 +545,14 @@ input:focus-visible,select:focus-visible{box-shadow:0 0 0 3px var(--blue-soft)}
   button,a,.btn,.mode,.gender-row button,.chips button,.lock-chip,.room-row,.room-card,
   .bottomnav a,.topnav a,.icon-btn,.nav-start,.check,.plan{transition:none}
 }
+
+/* ---- Keyboard khule to screen upar na sarke (2026-12-25) ---- */
+body.kb-open{padding-bottom:0}
+body.kb-open .bottomnav{display:none}
+body.kb-open main{padding-bottom:6px}
+@media (max-width:760px){
+  /* Chat/group ki unchai asal dikhne wali screen jitni — header upar, typing box keyboard ke just upar */
+  body.kb-open .chat-wrap,body.kb-open .group-chat{
+    height:calc(var(--vvh,100dvh) - 56px);min-height:0}
+  body.kb-open .messages{min-height:0}
+}

@@ -585,3 +585,32 @@ if (!ageOk()) showAgeGate();
 else if (!setupOk()) showSetup();
 else setChatIdle();
 setInterval(presence, 60000);
+
+// ---------- Keyboard: screen upar na sarke, nav chhupe, typing box keyboard ke upar chipke ----------
+(function () {
+  const vv = window.visualViewport;
+  let baseH = window.innerHeight;
+  function apply() {
+    const h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty('--vvh', h + 'px');
+    const typing = document.activeElement &&
+      document.activeElement.matches('#chatInput,#roomInput');
+    const kb = typing && (baseH - h > 120);
+    document.body.classList.toggle('kb-open', !!kb);
+    if (kb) {
+      window.scrollTo(0, 0);
+      const m = document.querySelector('#roomChat:not(.hidden) .messages, .chat-wrap .messages');
+      if (m) m.scrollTop = m.scrollHeight;
+    }
+  }
+  if (vv) { vv.addEventListener('resize', apply); vv.addEventListener('scroll', apply); }
+  window.addEventListener('resize', () => {
+    if (!document.body.classList.contains('kb-open')) baseH = Math.max(baseH, window.innerHeight);
+    apply();
+  });
+  document.addEventListener('focusin', () => setTimeout(apply, 60));
+  document.addEventListener('focusout', () => setTimeout(() => {
+    document.body.classList.remove('kb-open'); apply();
+  }, 80));
+  apply();
+})();
